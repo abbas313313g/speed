@@ -4,7 +4,7 @@
 import { useState, useEffect, useContext } from 'react';
 import { BottomNav } from '@/components/BottomNav';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import { HardHat, AlertCircle, MapPin, Loader2, CheckCircle2, User, KeyRound, Smartphone, LogIn, UserPlus, Languages, Lock } from 'lucide-react';
+import { HardHat, AlertCircle, MapPin, Loader2, CheckCircle2, User, KeyRound, Smartphone, LogIn, UserPlus, Languages, Lock, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
