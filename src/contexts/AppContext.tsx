@@ -36,7 +36,7 @@ interface AppContextType {
     userId: string | null;
     user: User | null;
     addresses: Address[];
-    addAddress: (address: Omit<Address, 'id'>) => Promise<void>;
+    addAddress: (address: Omit<Address, 'id' | 'phone' | 'userId'>) => Promise<void>;
     deleteAddress: (addressId: string) => void;
     mySupportTickets: SupportTicket[];
     activeTab: number;
@@ -59,7 +59,6 @@ interface AppContextType {
 
 export const AppContext = createContext<AppContextType | null>(null);
 
-// استخدام مفتاح جديد تماماً لإجبار الكل على تسجيل الدخول ومسح القديم
 const STORAGE_KEY = 'ss_user_v3';
 
 export const AppProvider = ({ children }: { children: React.ReactNode }) => {
@@ -84,9 +83,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
     useEffect(() => {
         try {
-            // مسح أي بيانات قديمة من المفاتيح السابقة
-            localStorage.removeItem('speedShopUserId');
-            
             let id = safeStorage.get(STORAGE_KEY);
             if (id) {
                 setUserId(id);
@@ -100,12 +96,9 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
                     setUser({ id: 'guest_user', name: 'ضيف سبيد', phone: '', isAdmin: false, isGuest: true });
                 }
             }
-            
             const savedCart = safeStorage.get('speedShopCart');
             if(savedCart) setCart(JSON.parse(savedCart));
-            
-            const savedTheme = safeStorage.get('speedShopTheme');
-            if (savedTheme === 'dark') {
+            if (safeStorage.get('speedShopTheme') === 'dark') {
                 setIsDarkMode(true);
                 document.documentElement.classList.add('dark');
             }
@@ -114,14 +107,9 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
     useEffect(() => {
         if (!userId || userId === 'guest_user') return;
-        const unsub = onSnapshot(doc(db, "wallets", userId), (docSnap) => {
-            if (docSnap.exists()) {
-                setWalletBalance(docSnap.data().balance || 0);
-            } else {
-                setWalletBalance(0);
-            }
+        return onSnapshot(doc(db, "wallets", userId), (docSnap) => {
+            setWalletBalance(docSnap.exists() ? docSnap.data().balance || 0 : 0);
         });
-        return () => unsub();
     }, [userId]);
 
     const { supportTickets, createSupportTicket: createTicketHook, addMessageToTicket: addMsgHook } = useSupportTickets(undefined, userId || undefined);
@@ -129,38 +117,25 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const toggleDarkMode = useCallback(() => {
         setIsDarkMode(prev => {
             const newVal = !prev;
-            if (newVal) {
-                document.documentElement.classList.add('dark');
-                safeStorage.set('speedShopTheme', 'dark');
-            } else {
-                document.documentElement.classList.remove('dark');
-                safeStorage.set('speedShopTheme', 'light');
-            }
+            document.documentElement.classList.toggle('dark', newVal);
+            safeStorage.set('speedShopTheme', newVal ? 'dark' : 'light');
             return newVal;
         });
     }, []);
 
     useEffect(() => {
-        const handlePopState = (event: PopStateEvent) => {
-            if (event.state && typeof event.state.tab === 'number') {
-                setActiveTabState(event.state.tab);
-            } else {
-                setActiveTabState(0);
-            }
-        };
+        const handlePopState = (event: PopStateEvent) => setActiveTabState(event.state?.tab || 0);
         window.addEventListener('popstate', handlePopState);
         return () => window.removeEventListener('popstate', handlePopState);
     }, []);
 
     useEffect(() => {
-        if (!userId) {
+        if (!userId || userId === 'guest_user') {
             setAddresses([]);
             return;
         }
-        const q = query(collection(db, "addresses"), where("userId", "==", userId));
-        return onSnapshot(q, (snapshot) => {
-            const addrData = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Address[];
-            setAddresses(addrData);
+        return onSnapshot(query(collection(db, "addresses"), where("userId", "==", userId)), (snapshot) => {
+            setAddresses(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Address[]);
         });
     }, [userId]);
 
@@ -173,8 +148,12 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const register = async (name: string, phone: string, password: string) => {
         try {
             const cleanPhone = phone.trim();
-            const q = query(collection(db, "users"), where("phone", "==", cleanPhone), limit(1));
-            const snap = await getDocs(q);
+            const phoneRegex = /^07[789]\d{8}$/;
+            if (!phoneRegex.test(cleanPhone)) {
+                toast({ title: "رقم الهاتف غير صحيح", description: "يجب أن يكون 11 رقماً ويبدأ بـ 077 أو 078 أو 079", variant: "destructive" });
+                return false;
+            }
+            const snap = await getDocs(query(collection(db, "users"), where("phone", "==", cleanPhone), limit(1)));
             if (!snap.empty) {
                 toast({ title: "هذا الرقم مسجل مسبقاً", variant: "destructive" });
                 return false;
@@ -182,7 +161,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             const newId = uuidv4();
             const userData = { name, phone: cleanPhone, password, isAdmin: false, createdAt: new Date().toISOString() };
             await setDoc(doc(db, "users", newId), userData);
-            
             setUserId(newId);
             setUser({ id: newId, ...userData } as User);
             safeStorage.set(STORAGE_KEY, newId);
@@ -197,14 +175,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const login = async (phone: string, password: string) => {
         try {
             const cleanPhone = phone.trim();
-            const q = query(collection(db, "users"), where("phone", "==", cleanPhone), where("password", "==", password), limit(1));
-            const snap = await getDocs(q);
+            const snap = await getDocs(query(collection(db, "users"), where("phone", "==", cleanPhone), where("password", "==", password), limit(1)));
             if (snap.empty) {
                 toast({ title: "الرقم أو كلمة المرور غير صحيحة", variant: "destructive" });
                 return false;
             }
-            const data = snap.docs[0].data();
             const id = snap.docs[0].id;
+            const data = snap.docs[0].data();
             setUserId(id);
             setUser({ id, ...data } as User);
             safeStorage.set(STORAGE_KEY, id);
@@ -217,46 +194,43 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     };
 
     const guestLogin = () => {
-        const id = 'guest_user';
-        setUserId(id);
-        setUser({ id, name: 'ضيف سبيد', phone: '', isAdmin: false, isGuest: true });
-        safeStorage.set(STORAGE_KEY, id);
+        setUserId('guest_user');
+        setUser({ id: 'guest_user', name: 'ضيف سبيد', phone: '', isAdmin: false, isGuest: true });
+        safeStorage.set(STORAGE_KEY, 'guest_user');
         toast({ title: "أهلاً بك كضيف في سبيد شوب!" });
     };
 
     const logout = () => {
-        setUserId(null);
-        setUser(null);
-        setAddresses([]);
-        setCart([]);
         safeStorage.remove(STORAGE_KEY);
         safeStorage.remove('speedShopCart');
         window.location.reload();
     };
 
-    const addAddress = useCallback(async (a: Omit<Address, 'id' | 'userId'>) => {
-        try {
-            if (!userId) {
-                toast({ title: "يرجى تسجيل الدخول أولاً", variant: "destructive" });
-                return;
-            }
-            await addDoc(collection(db, "addresses"), { ...a, userId });
-        } catch (e) {
-            console.error("AppContext Add Address Error:", e);
-            throw e;
+    const addAddress = useCallback(async (a: Omit<Address, 'id' | 'userId' | 'phone'>) => {
+        if (!userId || userId === 'guest_user' || !user?.phone) {
+            toast({ title: "يرجى تسجيل حساب أولاً", description: "لا يمكن إضافة عناوين أو طلب وجبات كضيف.", variant: "destructive" });
+            return;
         }
-    }, [userId, toast]);
+        try {
+            await addDoc(collection(db, "addresses"), { ...a, userId, phone: user.phone });
+        } catch (e) {
+            toast({ title: "خطأ سحابي", variant: "destructive" });
+        }
+    }, [userId, user, toast]);
 
     const addToCart = useCallback((product: Product, quantity: number, selectedSize?: ProductSize): boolean => {
+        if (!userId || userId === 'guest_user') {
+            toast({ title: "يجب تسجيل الدخول للطلب", description: "قم بإنشاء حسابك لربط طلباتك برقم هاتف حقيقي.", variant: "destructive" });
+            return false;
+        }
         if (addresses.length === 0) {
             setShowAddressSheet(true);
             return false;
         }
-
         if (cart.length > 0 && cart[0].product.restaurantId !== product.restaurantId) {
             toast({
                 title: "تنبيه",
-                description: "لديك طلبات من متجر آخر، هل تريد استبدال محتويات السلة؟",
+                description: "لديك طلبات من متجر آخر، هل تريد استبدال السلة؟",
                 action: <ToastAction altText="نعم" onClick={() => setCart([{ product, quantity, selectedSize }])}>نعم</ToastAction>,
             });
             return false;
@@ -267,164 +241,81 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             return [...prev, { product, quantity, selectedSize }];
         });
         return true;
-    }, [cart, toast, addresses.length]);
+    }, [cart, toast, addresses.length, userId]);
 
     const removeFromCart = (pid: string, sname?: string) => setCart(prev => prev.filter(i => !(i.product.id === pid && i.selectedSize?.name === sname)));
     const updateCartQuantity = (pid: string, q: number, sname?: string) => setCart(prev => prev.map(i => (i.product.id === pid && i.selectedSize?.name === sname) ? { ...i, quantity: q } : i));
-    const createSupportTicket = (m: Message) => createTicketHook(m, userId!, user?.name || 'زبون سبيد', addresses[0]?.deliveryZone);
     const clearCart = () => setCart([]);
     
     const cartTotal = useMemo(() => {
         return cart.reduce((total, item) => {
             const rest = restaurants.find(r => r.id === item.product.restaurantId);
-            const globalDiscount = rest?.discountPercentage || 0;
-            const getAdjusted = (p: number) => globalDiscount > 0 ? p * (1 - globalDiscount/100) : p;
-            const basePrice = item.selectedSize ? getAdjusted(item.selectedSize.price) : (item.product.discountPrice || getAdjusted(item.product.price));
-            return total + (basePrice * item.quantity);
+            const gDisc = rest?.discountPercentage || 0;
+            const getAdj = (p: number) => gDisc > 0 ? p * (1 - gDisc/100) : p;
+            const price = item.selectedSize ? getAdj(item.selectedSize.price) : (item.product.discountPrice || getAdj(item.product.price));
+            return total + (price * item.quantity);
         }, 0);
     }, [cart, restaurants]);
 
     const placeOrder = useCallback(async (addr: Address, dFee: number, couponCode?: string, walletDiscount = 0): Promise<string | null> => {
-        if (!userId || cart.length === 0) return null;
-        
+        if (!userId || userId === 'guest_user' || cart.length === 0) return null;
         try {
-            const nextNumPromise = getDocs(query(collection(db, "orders"), orderBy("orderNumber", "desc"), limit(1)));
-            const coupon = couponCode?.trim() ? coupons.find(c => c.code === couponCode.trim().toUpperCase()) : null;
-            let historyCheckPromise = Promise.resolve(null as any);
-            if (coupon?.isFirstOrderOnly) {
-                historyCheckPromise = getDocs(query(collection(db, "orders"), where("userId", "==", userId), limit(1)));
+            const [lastSnap, histSnap] = await Promise.all([
+                getDocs(query(collection(db, "orders"), orderBy("orderNumber", "desc"), limit(1))),
+                couponCode ? getDocs(query(collection(db, "orders"), where("userId", "==", userId), limit(1))) : Promise.resolve(null)
+            ]);
+            let nextNum = 1;
+            if (lastSnap && !lastSnap.empty) nextNum = (lastSnap.docs[0].data().orderNumber || 0) + 1;
+            
+            const coupon = couponCode ? coupons.find(c => c.code === couponCode.trim().toUpperCase()) : null;
+            if (coupon && coupon.isFirstOrderOnly && histSnap && !histSnap.empty) {
+                toast({ title: "الكود للطلبات الأولى فقط", variant: "destructive" });
+                return null;
             }
 
-            const [lastSnap, historySnap] = await Promise.all([nextNumPromise, historyCheckPromise]);
-
-            let nextNumber = 1;
-            if (!lastSnap.empty) {
-                nextNumber = (lastSnap.docs[0].data().orderNumber || 0) + 1;
-            }
-
-            let customerDeliveryFee = dFee;
-            let finalCartTotal = cartTotal;
-            let appliedDiscount = 0;
-            let couponToUpdateId = null;
-
+            let cFee = dFee, cTotal = cartTotal, appliedDisc = 0;
             if (coupon) {
-                if (coupon.usedCount >= coupon.maxUses) {
-                    toast({ title: "هذا الكود انتهى استخدامه", variant: "destructive" });
-                    return null;
-                }
-                if (coupon.isFirstOrderOnly && historySnap && !historySnap.empty) {
-                    toast({ title: "عذراً، هذا الكود للزبائن الجدد فقط", variant: "destructive" });
-                    return null;
-                }
                 if (coupon.discountTarget === 'delivery') {
-                    appliedDiscount = coupon.isFullDiscount ? customerDeliveryFee : Math.min(customerDeliveryFee, coupon.discountValue);
-                    customerDeliveryFee -= appliedDiscount;
+                    appliedDisc = coupon.isFullDiscount ? cFee : Math.min(cFee, coupon.discountValue);
+                    cFee -= appliedDisc;
                 } else {
-                    appliedDiscount = coupon.isFullDiscount ? finalCartTotal : Math.min(finalCartTotal, coupon.discountValue);
-                    finalCartTotal -= appliedDiscount;
+                    appliedDisc = coupon.isFullDiscount ? cTotal : Math.min(cTotal, coupon.discountValue);
+                    cTotal -= appliedDisc;
                 }
-                couponToUpdateId = coupon.id;
             }
-            
+
             const rest = restaurants.find(r => r.id === cart[0].product.restaurantId);
-            const currentBranchId = rest?.branchId || 'main';
+            const finalCash = Math.max(0, cTotal + cFee - walletDiscount);
 
-            const finalCashTotal = Math.max(0, finalCartTotal + customerDeliveryFee - walletDiscount);
+            const docRef = await addDoc(collection(db, "orders"), {
+                orderNumber: nextNum, userId, items: cart, total: finalCash, walletAmountUsed: walletDiscount,
+                date: new Date().toISOString(), status: 'unassigned', 
+                address: { ...addr, phone: user?.phone || addr.phone }, 
+                deliveryFee: dFee, branchId: rest?.branchId || 'main',
+                restaurant: rest ? { id: rest.id, name: rest.name, latitude: rest.latitude, longitude: rest.longitude, commissionRate: rest.commissionRate } : null,
+                appliedCoupon: coupon ? { code: coupon.code, discountAmount: appliedDisc } : null
+            });
 
-            const orderData = {
-                orderNumber: nextNumber, 
-                userId, 
-                items: cart.map(i => ({
-                    product: { 
-                      id: i.product.id || '', 
-                      name: i.product.name || '', 
-                      price: i.product.price || 0, 
-                      discountPrice: i.product.discountPrice || 0, 
-                      image: i.product.image || '', 
-                      restaurantId: i.product.restaurantId || '' 
-                    },
-                    quantity: i.quantity || 1,
-                    selectedSize: i.selectedSize ? { name: i.selectedSize.name || '', price: i.selectedSize.price || 0 } : null
-                })), 
-                total: finalCashTotal,
-                walletAmountUsed: walletDiscount,
-                date: new Date().toISOString(), 
-                status: 'unassigned' as OrderStatus, 
-                address: {
-                    name: addr.name || '', phone: addr.phone || '', details: addr.details || '',
-                    deliveryZone: addr.deliveryZone || 'عام', latitude: addr.latitude || 0, longitude: addr.longitude || 0
-                }, 
-                deliveryFee: dFee || 0, 
-                restaurant: rest ? { 
-                    id: rest.id, name: rest.name, latitude: rest.latitude || 0, longitude: rest.longitude || 0, 
-                    commissionRate: rest.commissionRate || 10, discountPercentage: rest.discountPercentage || 0,
-                    oneSignalId: rest.oneSignalId || '', oneSignalWebId: rest.oneSignalWebId || '',
-                    notificationPreference: rest.notificationPreference || 'app'
-                } : null,
-                branchId: currentBranchId,
-                isPaid: false, isFeePaid: false, isOrderPaidToOffice: false,
-                appliedCoupon: couponToUpdateId ? { code: couponCode?.toUpperCase() || '', discountAmount: appliedDiscount } : null
-            };
-
-            const docRef = await addDoc(collection(db, "orders"), orderData);
+            if (walletDiscount > 0) updateDoc(doc(db, "wallets", userId), { balance: increment(-walletDiscount) });
+            if (coupon) updateDoc(doc(db, "coupons", coupon.id), { usedCount: increment(1), usedBy: arrayUnion(userId) });
             
-            if (walletDiscount > 0) {
-                updateDoc(doc(db, "wallets", userId), { balance: increment(-walletDiscount) }).catch(() => {});
-            }
-
-            if (couponToUpdateId) {
-                updateDoc(doc(db, "coupons", couponToUpdateId), {
-                    usedCount: increment(1), usedBy: arrayUnion(userId)
-                }).catch(() => {});
-            }
-
-            const adminTelegramConfigs = telegramConfigs.filter(c => c.type === 'admin_orders');
-            if (adminTelegramConfigs.length > 0) {
-                const orderSummary = `🔔 *طلب جديد وصل!*
-📌 *رقم القائمة:* #${nextNumber}
-🏠 *المتجر:* ${rest?.name || 'غير معروف'}
-📍 *المنطقة:* ${addr.deliveryZone}
-💰 *كاش الزبون:* ${formatCurrency(finalCashTotal)}
-${walletDiscount > 0 ? `👛 *مخصوم من المحفظة:* ${formatCurrency(walletDiscount)}\n` : ''}🏙️ *الفرع:* ${currentBranchId === 'main' ? 'المركز الرئيسي' : currentBranchId}
-📞 *هاتف الزبون:* ${addr.phone}`;
-
-                adminTelegramConfigs.forEach(config => {
-                    if (config.targetBranchId === 'all' || config.targetBranchId === currentBranchId) {
-                        sendTelegramMessage(config.chatId, orderSummary).catch(() => {});
-                    }
-                });
-            }
-
-            if (rest) {
-                const targetIds: string[] = [];
-                const pref = rest.notificationPreference || 'app';
-                if ((pref === 'app' || pref === 'both') && rest.oneSignalId) targetIds.push(rest.oneSignalId);
-                if ((pref === 'web' || pref === 'both') && rest.oneSignalWebId) targetIds.push(rest.oneSignalWebId);
-                if (targetIds.length > 0) sendRestaurantOrderNotification(targetIds, rest.name, nextNumber).catch(() => {});
-                sendFcmNotification(rest.id, 'restaurants', 'طلب جديد وصل! 🍔', `لديك طلب جديد برقم #${nextNumber}`).catch(() => {});
-            }
+            const adminMsg = `🔔 *طلب جديد!* \n📌 #${nextNum}\n🏠 ${rest?.name}\n💰 ${formatCurrency(finalCash)}\n📞 ${user?.phone}`;
+            telegramConfigs.filter(c => c.type === 'admin_orders' && (c.targetBranchId === 'all' || c.targetBranchId === rest?.branchId)).forEach(c => sendTelegramMessage(c.chatId, adminMsg));
 
             clearCart();
             return docRef.id;
-        } catch (e) {
-            toast({ title: "عذراً، حدث خطأ في معالجة طلبك.", variant: "destructive" });
-            return null;
-        }
-    }, [userId, cart, coupons, restaurants, cartTotal, toast, clearCart, telegramConfigs]);
-
-    const isMainDataReady = useMemo(() => {
-        return !bannersLoading && !restaurantsLoading && !ordersLoading;
-    }, [bannersLoading, restaurantsLoading, ordersLoading]);
+        } catch (e) { return null; }
+    }, [userId, user, cart, coupons, restaurants, cartTotal, telegramConfigs, toast, clearCart]);
 
     const value = {
         isLoading: bannersLoading || restaurantsLoading || ordersLoading, 
-        isMainDataReady, placeOrder, createSupportTicket, addMessageToTicket: addMsgHook,
-        cart, addToCart, removeFromCart, updateCartQuantity, clearCart, cartTotal, userId, user, addresses, 
-        addAddress, register, login, guestLogin, logout,
+        isMainDataReady: !bannersLoading && !restaurantsLoading && !ordersLoading, 
+        placeOrder, createSupportTicket: (m: Message) => createTicketHook(m, userId!, user?.name || 'زبون', addresses[0]?.deliveryZone),
+        addMessageToTicket: addMsgHook, cart, addToCart, removeFromCart, updateCartQuantity, clearCart, cartTotal, userId, user, addresses, 
+        addAddress, register, login, guestLogin, logout, isDarkMode, toggleDarkMode, walletBalance, showAddressSheet, setShowAddressSheet,
         deleteAddress: (id: string) => updateDoc(doc(db, "addresses", id), { userId: 'deleted' }),
         mySupportTickets: useMemo(() => supportTickets.filter(t => t.userId === userId).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()), [userId, supportTickets]),
-        activeTab, previousTab, setActiveTab, selectedProductId, setSelectedProductId, selectedRestaurantId, setSelectedRestaurantId,
-        isDarkMode, toggleDarkMode, walletBalance, showAddressSheet, setShowAddressSheet
+        activeTab, previousTab, setActiveTab, selectedProductId, setSelectedProductId, selectedRestaurantId, setSelectedRestaurantId
     };
 
     return <AppContext.Provider value={value as any}>{children}</AppContext.Provider>;
