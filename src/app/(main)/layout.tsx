@@ -144,6 +144,11 @@ export default function MainAppLayout() {
     setIsAuthProcessing(false);
   };
 
+  const handleGuest = () => {
+    guestLogin();
+    setShowAuthPrompt(false);
+  };
+
   const handleGetLocation = () => {
     setIslocLoading(true);
     if (typeof navigator !== 'undefined' && navigator.geolocation) {
@@ -336,6 +341,11 @@ export default function MainAppLayout() {
                         <Button onClick={handleSaveAddress} className="w-full h-20 rounded-[2.5rem] text-2xl font-black shadow-2xl" disabled={isSaving || newAddr.lat === 0 || !newAddr.name}>
                             {isSaving ? t.wait : t.locationConfirm}
                         </Button>
+
+                        <div className="flex items-center justify-center gap-2 text-[10px] font-bold text-muted-foreground px-6 leading-relaxed">
+                            <ShieldCheck className="h-4 w-4 text-primary shrink-0" />
+                            <p>{t.privacyNotice} <button type="button" onClick={() => setActiveTab(8)} className="text-primary border-b border-primary/20">{t.privacyLink}</button>.</p>
+                        </div>
                     </div>
                 </div>
             </SheetContent>

@@ -17,8 +17,6 @@ import { useRestaurants } from '@/hooks/useRestaurants';
 import { useBanners } from '@/hooks/useBanners';
 import { useOrders } from '@/hooks/useOrders';
 import { useTelegramConfigs } from '@/hooks/useTelegramConfigs';
-import { sendFcmNotification } from '@/services/fcm-service';
-import { sendRestaurantOrderNotification } from '@/services/onesignal-service';
 import { sendTelegramMessage } from '@/lib/telegram';
 
 interface AppContextType {
@@ -208,11 +206,16 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
     const addAddress = useCallback(async (a: Omit<Address, 'id' | 'userId' | 'phone'>) => {
         if (!userId || userId === 'guest_user' || !user?.phone) {
-            toast({ title: "يرجى تسجيل حساب أولاً", description: "لا يمكن إضافة عناوين أو طلب وجبات كضيف.", variant: "destructive" });
+            toast({ title: "يرجى تسجيل حساب أولاً", description: "لا يمكن إضافة عناوين أو طلب وجبات كضيف لضمان التوثيق.", variant: "destructive" });
             return;
         }
         try {
-            await addDoc(collection(db, "addresses"), { ...a, userId, phone: user.phone });
+            // ربط رقم هاتف الحساب بالعنوان بشكل ثابت ومنع التغيير
+            await addDoc(collection(db, "addresses"), { 
+                ...a, 
+                userId, 
+                phone: user.phone 
+            });
         } catch (e) {
             toast({ title: "خطأ سحابي", variant: "destructive" });
         }
@@ -258,7 +261,10 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     }, [cart, restaurants]);
 
     const placeOrder = useCallback(async (addr: Address, dFee: number, couponCode?: string, walletDiscount = 0): Promise<string | null> => {
-        if (!userId || userId === 'guest_user' || cart.length === 0) return null;
+        if (!userId || userId === 'guest_user' || cart.length === 0 || !user?.phone) {
+            toast({ title: "يجب تسجيل الدخول برقم هاتف حقيقي للطلب", variant: "destructive" });
+            return null;
+        }
         try {
             const [lastSnap, histSnap] = await Promise.all([
                 getDocs(query(collection(db, "orders"), orderBy("orderNumber", "desc"), limit(1))),
@@ -287,11 +293,18 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             const rest = restaurants.find(r => r.id === cart[0].product.restaurantId);
             const finalCash = Math.max(0, cTotal + cFee - walletDiscount);
 
+            // ضمان استخدام رقم الهاتف الموثق للحساب فقط
             const docRef = await addDoc(collection(db, "orders"), {
-                orderNumber: nextNum, userId, items: cart, total: finalCash, walletAmountUsed: walletDiscount,
-                date: new Date().toISOString(), status: 'unassigned', 
-                address: { ...addr, phone: user?.phone || addr.phone }, 
-                deliveryFee: dFee, branchId: rest?.branchId || 'main',
+                orderNumber: nextNum, 
+                userId, 
+                items: cart, 
+                total: finalCash, 
+                walletAmountUsed: walletDiscount,
+                date: new Date().toISOString(), 
+                status: 'unassigned', 
+                address: { ...addr, phone: user.phone }, // فرض الرقم الموثق
+                deliveryFee: dFee, 
+                branchId: rest?.branchId || 'main',
                 restaurant: rest ? { id: rest.id, name: rest.name, latitude: rest.latitude, longitude: rest.longitude, commissionRate: rest.commissionRate } : null,
                 appliedCoupon: coupon ? { code: coupon.code, discountAmount: appliedDisc } : null
             });
@@ -299,7 +312,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             if (walletDiscount > 0) updateDoc(doc(db, "wallets", userId), { balance: increment(-walletDiscount) });
             if (coupon) updateDoc(doc(db, "coupons", coupon.id), { usedCount: increment(1), usedBy: arrayUnion(userId) });
             
-            const adminMsg = `🔔 *طلب جديد!* \n📌 #${nextNum}\n🏠 ${rest?.name}\n💰 ${formatCurrency(finalCash)}\n📞 ${user?.phone}`;
+            const adminMsg = `🔔 *طلب جديد!* \n📌 #${nextNum}\n🏠 ${rest?.name}\n💰 ${formatCurrency(finalCash)}\n📞 ${user.phone}`;
             telegramConfigs.filter(c => c.type === 'admin_orders' && (c.targetBranchId === 'all' || c.targetBranchId === rest?.branchId)).forEach(c => sendTelegramMessage(c.chatId, adminMsg));
 
             clearCart();
