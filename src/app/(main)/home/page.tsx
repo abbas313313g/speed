@@ -60,10 +60,6 @@ export default function HomePage() {
     }
   }, [addresses, selectedAddressId]);
 
-  const activeAddress = useMemo(() => 
-    addresses.find(a => a.id === selectedAddressId) || addresses[0], 
-  [addresses, selectedAddressId]);
-
   const homeStores = useMemo(() => {
     return restaurants.slice(0, 3);
   }, [restaurants]);

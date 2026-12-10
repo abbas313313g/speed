@@ -115,11 +115,9 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
     useEffect(() => {
         if (!userId || userId === 'guest_user') return;
-        // Simplified query to avoid "failed-precondition" index error
         const q = query(collection(db, "walletTransactions"), where("userId", "==", userId), limit(50));
         return onSnapshot(q, (snapshot) => {
             const txs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as WalletTransaction[];
-            // Client-side sort to fix the index requirement while keeping chronological order
             txs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
             setWalletTransactions(txs.slice(0, 20));
         });
@@ -205,7 +203,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             const id = snap.docs[0].id;
             const data = snap.docs[0].data();
             
-            // Ensure old users get a Wallet ID if missing
             if (!data.shortWalletId) {
                 const walletId = generateWalletId();
                 await updateDoc(doc(db, "users", id), { shortWalletId: walletId });
@@ -385,7 +382,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         addMessageToTicket: addMsgHook, cart, addToCart, removeFromCart, updateCartQuantity, clearCart, cartTotal, userId, user, addresses, 
         addAddress, register, login, guestLogin, logout, isDarkMode, toggleDarkMode, walletBalance, walletTransactions, transferWalletFunds,
         showAddressSheet, setShowAddressSheet, deleteAddress: (id: string) => updateDoc(doc(db, "addresses", id), { userId: 'deleted' }),
-        mySupportTickets: useMemo(() => supportTickets.filter(t => t.userId === userId).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()), [userId, supportTickets]),
+        mySupportTickets: useMemo(() => supportTickets.filter(t => t.userId === userId).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.timestamp).getTime()), [userId, supportTickets]),
         activeTab, previousTab, setActiveTab, selectedProductId, setSelectedProductId, selectedRestaurantId, setSelectedRestaurantId
     };
 
