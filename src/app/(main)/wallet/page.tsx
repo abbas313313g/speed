@@ -65,12 +65,20 @@ export default function WalletPage() {
                         </div>
                     </div>
 
-                    <div className="p-5 bg-black/10 rounded-[2rem] border-2 border-dashed border-white/20 flex flex-col items-center gap-2">
-                        <p className="text-[10px] font-black text-white/60">معرف المحفظة الخاص بك (ID)</p>
-                        <div className="text-3xl font-black tracking-[0.3em] font-mono select-all cursor-copy" onClick={() => { navigator.clipboard.writeText(user.shortWalletId || ''); toast({ title: "تم نسخ المعرف" }); }}>
+                    <div className="p-6 bg-black/20 rounded-[2.2rem] border-2 border-dashed border-white/40 flex flex-col items-center gap-2 shadow-inner">
+                        <p className="text-[11px] font-black text-white uppercase tracking-widest">معرف المحفظة الخاص بك (Wallet ID)</p>
+                        <div 
+                            className="text-4xl font-black tracking-[0.2em] font-mono select-all cursor-copy bg-white/10 px-6 py-2 rounded-xl border border-white/20" 
+                            onClick={() => { 
+                                if (user.shortWalletId) {
+                                    navigator.clipboard.writeText(user.shortWalletId); 
+                                    toast({ title: "تم نسخ المعرف بنجاح ✅" }); 
+                                }
+                            }}
+                        >
                             {user.shortWalletId || '---'}
                         </div>
-                        <Fingerprint className="h-4 w-4 opacity-40" />
+                        <p className="text-[9px] font-bold text-white/50 italic">اضغط على المعرف أعلاه لنسخه ومشاركته للتحويل</p>
                     </div>
                 </div>
             </Card>

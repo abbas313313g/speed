@@ -202,12 +202,12 @@ export default function HomePage() {
             <div className="flex items-center justify-between mb-5 px-1 flex-row-reverse">
                 <h2 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">التصنيفات</h2>
             </div>
-            <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-4 px-1">
+            <div className="grid grid-cols-3 gap-4 px-1">
                 {categories.map((category) => {
                     const Icon = category.icon || ShoppingBasket;
                     return (
-                        <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-3 shrink-0 group">
-                            <div className="h-20 w-20 rounded-[2.2rem] flex items-center justify-center shadow-[4px_4px_10px_rgba(0,0,0,0.1),-2px_-2px_10px_rgba(255,255,255,0.8)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 group-active:shadow-inner transition-all relative overflow-hidden">
+                        <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-2 group w-full">
+                            <div className="aspect-square w-full rounded-[2.2rem] flex items-center justify-center shadow-[4px_4px_10px_rgba(0,0,0,0.1),-2px_-2px_10px_rgba(255,255,255,0.8)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 group-active:shadow-inner transition-all relative overflow-hidden">
                                 <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent opacity-50" />
                                 <Icon className="h-10 w-10 relative z-10 drop-shadow-md" />
                             </div>
