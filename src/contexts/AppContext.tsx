@@ -82,17 +82,31 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
     const [showAddressSheet, setShowAddressSheet] = useState(false);
 
+    const generateWalletId = useCallback(() => {
+        const nums = Math.floor(100000 + Math.random() * 900000).toString();
+        const letters = String.fromCharCode(65 + Math.floor(Math.random() * 26)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+        return nums + letters;
+    }, []);
+
     useEffect(() => {
         try {
             let id = safeStorage.get(STORAGE_KEY);
             if (id) {
                 setUserId(id);
                 if (id !== 'guest_user') {
-                    onSnapshot(doc(db, "users", id), (docSnap) => {
+                    const unsub = onSnapshot(doc(db, "users", id), (docSnap) => {
                         if (docSnap.exists()) {
-                            setUser({ id, ...docSnap.data() } as User);
+                            const data = docSnap.data();
+                            // التأكد من وجود الـ Wallet ID وتوليده إذا كان مفقوداً (حل مشكلة ---)
+                            if (!data.shortWalletId) {
+                                const walletId = generateWalletId();
+                                updateDoc(doc(db, "users", id), { shortWalletId: walletId });
+                                data.shortWalletId = walletId;
+                            }
+                            setUser({ id, ...data } as User);
                         }
                     });
+                    return () => unsub();
                 } else {
                     setUser({ id: 'guest_user', name: 'ضيف سبيد', phone: '', isAdmin: false, isGuest: true });
                 }
@@ -104,7 +118,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
                 document.documentElement.classList.add('dark');
             }
         } catch (e) {}
-    }, []);
+    }, [generateWalletId]);
 
     useEffect(() => {
         if (!userId || userId === 'guest_user') return;
@@ -118,6 +132,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         const q = query(collection(db, "walletTransactions"), where("userId", "==", userId), limit(50));
         return onSnapshot(q, (snapshot) => {
             const txs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as WalletTransaction[];
+            // ترتيب العمليات برمجياً لتجنب خطأ الـ Index في البداية
             txs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
             setWalletTransactions(txs.slice(0, 20));
         });
@@ -155,12 +170,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         setActiveTabState(index);
         if (pushToHistory) window.history.pushState({ tab: index }, '');
     }, [activeTab]);
-
-    const generateWalletId = () => {
-        const nums = Math.floor(100000 + Math.random() * 900000).toString();
-        const letters = String.fromCharCode(65 + Math.floor(Math.random() * 26)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
-        return nums + letters;
-    };
 
     const register = async (name: string, phone: string, password: string) => {
         try {
