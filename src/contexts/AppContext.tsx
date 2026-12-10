@@ -115,9 +115,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
 
     useEffect(() => {
         if (!userId || userId === 'guest_user') return;
-        const q = query(collection(db, "walletTransactions"), where("userId", "==", userId), orderBy("timestamp", "desc"), limit(20));
+        // Simplified query to avoid "failed-precondition" index error
+        const q = query(collection(db, "walletTransactions"), where("userId", "==", userId), limit(50));
         return onSnapshot(q, (snapshot) => {
-            setWalletTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as WalletTransaction[]);
+            const txs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as WalletTransaction[];
+            // Client-side sort to fix the index requirement while keeping chronological order
+            txs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
+            setWalletTransactions(txs.slice(0, 20));
         });
     }, [userId]);
 
