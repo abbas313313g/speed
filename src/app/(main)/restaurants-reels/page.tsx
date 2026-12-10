@@ -50,20 +50,20 @@ export default function RestaurantReelsPage() {
     setActiveTab(10);
   };
 
-  if (isLoading) return <div className="h-[100dvh] w-full flex items-center justify-center bg-black"><Loader2 className="animate-spin text-primary h-12 w-12"/></div>;
+  if (isLoading) return <div className="h-[100dvh] w-full flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-12 w-12"/></div>;
 
   return (
-    <div className="h-[100dvh] w-full bg-black text-right relative overflow-hidden flex flex-col">
-      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex flex-col gap-6 bg-gradient-to-b from-black/90 via-black/40 to-transparent">
+    <div className="h-[100dvh] w-full bg-background text-right relative overflow-hidden flex flex-col">
+      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex flex-col gap-6 bg-gradient-to-b from-background/90 via-background/40 to-transparent">
           <div className="flex justify-between items-center flex-row-reverse">
               <div className="flex items-center gap-3">
                   <div className="text-right">
-                    <h1 className="text-xl font-black text-white italic leading-none">متاجر سبيد</h1>
+                    <h1 className="text-xl font-black text-foreground italic leading-none">متاجر سبيد</h1>
                     <p className="text-[9px] font-black text-primary uppercase tracking-widest mt-1">استكشف الوجبات بأسلوب الريلز</p>
                   </div>
                   <div className="p-3 bg-primary rounded-2xl shadow-xl shadow-primary/20"><ShoppingBag className="h-6 w-6 text-white"/></div>
               </div>
-              <button onClick={() => setActiveTab(0)} className="p-3 bg-white/10 backdrop-blur-md rounded-2xl text-white active:scale-75 transition-all">
+              <button onClick={() => setActiveTab(0)} className="p-3 bg-card/10 backdrop-blur-md rounded-2xl text-foreground active:scale-75 transition-all">
                   <ArrowRight className="h-6 w-6"/>
               </button>
           </div>
@@ -71,7 +71,7 @@ export default function RestaurantReelsPage() {
           <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 px-1">
               <button 
                 onClick={() => setActiveCategoryId('all')}
-                className={cn("h-10 px-6 rounded-full font-black text-xs transition-all border-2", activeCategoryId === 'all' ? "bg-primary border-primary text-white" : "bg-black/30 border-white/20 text-white")}
+                className={cn("h-10 px-6 rounded-full font-black text-xs transition-all border-2", activeCategoryId === 'all' ? "bg-primary border-primary text-white" : "bg-card/30 border-slate-200 dark:border-slate-800 text-foreground")}
               >
                   الكل
               </button>
@@ -81,10 +81,10 @@ export default function RestaurantReelsPage() {
                     onClick={() => setActiveCategoryId(cat.id)}
                     className={cn(
                         "h-10 px-5 rounded-full font-black text-xs transition-all flex items-center gap-2 border-2", 
-                        activeCategoryId === cat.id ? "bg-primary border-primary text-white" : "bg-black/30 border-white/20 text-white"
+                        activeCategoryId === cat.id ? "bg-primary border-primary text-white" : "bg-card/30 border-slate-200 dark:border-slate-800 text-foreground"
                     )}
                   >
-                      <div className="p-1.5 bg-white/10 rounded-lg shadow-inner">
+                      <div className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg shadow-inner">
                          {cat.icon ? <cat.icon className="h-3.5 w-3.5" /> : <ShoppingBasket className="h-3.5 w-3.5"/>}
                       </div>
                       {cat.name}
@@ -93,49 +93,51 @@ export default function RestaurantReelsPage() {
           </div>
       </header>
 
-      <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch">
+      {/* iPhone Fix: Container optimized for Safari Rendering */}
+      <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch will-change-scroll">
           {loopedRestaurants.length > 0 ? loopedRestaurants.map((store, index) => (
               <div 
                 key={`${store.id}-${index}`}
-                className="h-[100dvh] w-full snap-start relative flex flex-col justify-end p-6 pb-32"
+                className="h-[100dvh] w-full snap-start relative flex flex-col justify-end p-6 pb-32 overflow-hidden"
               >
                   <div className="absolute inset-0 z-0">
                       <Image 
-                        src={store.image} 
+                        src={store.image && store.image.length > 20 ? store.image : 'https://picsum.photos/seed/speed/800/1200'} 
                         fill 
                         alt={store.name} 
                         className="object-cover" 
                         unoptimized={true} 
-                        onError={(e) => (e.currentTarget.style.display = 'none')}
+                        priority={index < 3}
+                        onError={(e) => (e.currentTarget.src = 'https://picsum.photos/seed/error/800/1200')}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-black/20" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/10" />
                   </div>
 
                   <div className="relative z-10 space-y-6 animate-in slide-in-from-bottom-8 duration-700">
                       <div className="flex items-center justify-between flex-row-reverse">
                           <div className="text-right">
                               <Badge className="bg-primary text-white border-none font-black text-[10px] mb-2 px-4 h-7 rounded-full shadow-lg">متجر موثوق ✅</Badge>
-                              <h2 className="text-4xl font-black text-white leading-none tracking-tighter drop-shadow-2xl">{store.name}</h2>
+                              <h2 className="text-4xl font-black text-foreground leading-none tracking-tighter drop-shadow-2xl">{store.name}</h2>
                               <div className="flex items-center gap-3 justify-end mt-3">
                                   <div className="flex items-center gap-1 text-amber-400">
                                       <Star className="h-4 w-4 fill-amber-400 drop-shadow-md" />
-                                      <span className="text-sm font-black">{store.rating}</span>
+                                      <span className="text-sm font-black text-foreground">{store.rating}</span>
                                   </div>
-                                  <span className="text-white/60 text-xs font-bold bg-white/10 px-3 py-1 rounded-full backdrop-blur-sm">توصيل فائق السرعة ⚡</span>
+                                  <span className="text-muted-foreground text-xs font-bold bg-card/60 px-3 py-1 rounded-full backdrop-blur-sm border">توصيل فائق السرعة ⚡</span>
                               </div>
                           </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
-                           <div className="bg-white/10 backdrop-blur-xl p-5 rounded-[2.2rem] border border-white/20 shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
-                                <div className="p-3 bg-primary/20 rounded-2xl shadow-inner"><Bike className="h-6 w-6 text-primary animate-bounce" /></div>
-                                <span className="text-[10px] font-black text-white/60 uppercase mt-1">أجرة التوصيل</span>
-                                <span className="text-2xl font-black text-white tracking-tighter">{formatCurrency(store.fee)}</span>
+                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
+                                <div className="p-3 bg-primary/10 rounded-2xl shadow-inner"><Bike className="h-6 w-6 text-primary animate-bounce" /></div>
+                                <span className="text-[10px] font-black text-muted-foreground uppercase mt-1">أجرة التوصيل</span>
+                                <span className="text-2xl font-black text-primary tracking-tighter">{formatCurrency(store.fee)}</span>
                            </div>
-                           <div className="bg-white/10 backdrop-blur-xl p-5 rounded-[2.2rem] border border-white/20 shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
-                                <div className="p-3 bg-white/20 rounded-2xl shadow-inner"><Navigation2 className="h-6 w-6 text-white" /></div>
-                                <span className="text-[10px] font-black text-white/60 uppercase mt-1">المسافة</span>
-                                <span className="text-2xl font-black text-white tracking-tighter">{store.distance.toFixed(1)} كم</span>
+                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
+                                <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-2xl shadow-inner"><Navigation2 className="h-6 w-6 text-foreground" /></div>
+                                <span className="text-[10px] font-black text-muted-foreground uppercase mt-1">المسافة</span>
+                                <span className="text-2xl font-black text-foreground tracking-tighter">{store.distance.toFixed(1)} كم</span>
                            </div>
                       </div>
 
@@ -151,7 +153,7 @@ export default function RestaurantReelsPage() {
                   </div>
 
                   {!store.isStoreOpen && (
-                      <div className="absolute inset-0 z-20 bg-black/60 backdrop-blur-md flex items-center justify-center">
+                      <div className="absolute inset-0 z-20 bg-background/60 backdrop-blur-md flex items-center justify-center">
                           <div className="transform rotate-[-12deg] bg-red-600 text-white px-12 py-5 rounded-[2.5rem] border-4 border-white shadow-3xl">
                              <h3 className="text-4xl font-black italic">مغلق الآن</h3>
                              <p className="text-center font-bold text-sm mt-1 opacity-80">نعتذر عن استقبال الطلبات</p>
@@ -160,8 +162,8 @@ export default function RestaurantReelsPage() {
                   )}
               </div>
           )) : (
-              <div className="h-full w-full flex flex-col items-center justify-center text-white/40 gap-4">
-                  <div className="p-10 bg-white/5 rounded-full border-2 border-dashed border-white/10">
+              <div className="h-full w-full flex flex-col items-center justify-center text-muted-foreground gap-4">
+                  <div className="p-10 bg-card rounded-full border-2 border-dashed">
                       <ShoppingBasket className="h-20 w-20" />
                   </div>
                   <p className="font-black text-xl">لا توجد متاجر في هذا القسم</p>
@@ -170,8 +172,8 @@ export default function RestaurantReelsPage() {
       </div>
 
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 opacity-40 animate-bounce pointer-events-none">
-          <span className="text-[9px] font-black text-white uppercase tracking-[0.3em]">اسحب للأعلى</span>
-          <ArrowUp className="h-4 w-4 text-white" />
+          <span className="text-[9px] font-black text-foreground uppercase tracking-[0.3em]">اسحب للأعلى</span>
+          <ArrowUp className="h-4 w-4 text-foreground" />
       </div>
     </div>
   );

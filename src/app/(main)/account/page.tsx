@@ -38,7 +38,6 @@ export default function AccountPage() {
         </Button>
       </header>
 
-      {/* عرض المحفظة للزبون */}
       <Card className="rounded-[2rem] border-none shadow-xl bg-primary text-white overflow-hidden relative">
           <div className="absolute right-[-10px] top-[-10px] opacity-10"><Wallet className="h-24 w-24" /></div>
           <CardContent className="p-6 flex justify-between items-center flex-row-reverse">

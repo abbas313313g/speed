@@ -19,7 +19,8 @@ import {
   CheckCircle2,
   Home as HomeIcon,
   Info,
-  ArrowRightLeft
+  ArrowRightLeft,
+  ShieldCheck
 } from "lucide-react";
 import {
   Carousel,
@@ -169,9 +170,23 @@ export default function HomePage() {
                         <Separator className="opacity-10" />
 
                         <div className="grid grid-cols-2 gap-3">
-                            <Button variant="outline" className="h-14 rounded-2xl font-black gap-2" onClick={() => { setIsAccountSheetOpen(false); setActiveTab(7); }}><Info className="h-5 w-5" /> الدعم الفني</Button>
-                            <Button variant="ghost" className="h-14 rounded-2xl font-black gap-2 text-destructive hover:bg-destructive/5" onClick={logout}><LogOut className="h-5 w-5" /> تسجيل خروج</Button>
+                            <button 
+                                onClick={() => { setIsAccountSheetOpen(false); setActiveTab(7); }}
+                                className="flex flex-col items-center justify-center gap-2 p-4 bg-card dark:bg-slate-800 border-2 rounded-[1.5rem] font-bold text-primary transition-all active:bg-primary active:text-white"
+                            >
+                                <Info className="h-8 w-8" />
+                                الدعم الفني
+                            </button>
+                            <button 
+                                onClick={() => { setIsAccountSheetOpen(false); setActiveTab(8); }}
+                                className="flex flex-col items-center justify-center gap-2 p-4 bg-card dark:bg-slate-800 border-2 rounded-[1.5rem] font-bold text-muted-foreground transition-all active:bg-muted"
+                            >
+                                <ShieldCheck className="h-8 w-8" />
+                                الخصوصية
+                            </button>
                         </div>
+
+                        <Button variant="ghost" className="h-14 rounded-2xl font-black gap-2 text-destructive hover:bg-destructive/5 mt-auto" onClick={logout}><LogOut className="h-5 w-5" /> تسجيل خروج</Button>
                     </div>
                 </SheetContent>
             </Sheet>
@@ -231,7 +246,7 @@ export default function HomePage() {
                         className="w-full bg-white dark:bg-slate-900 rounded-[2.5rem] p-4 shadow-xl border-2 border-white dark:border-slate-800 relative group active:scale-[0.98] transition-all overflow-hidden"
                     >
                         <div className="relative aspect-square w-full overflow-hidden rounded-[2rem] mb-3 shadow-inner">
-                            <Image src={store.image} alt={store.name} fill className="object-cover transition-transform group-hover:scale-110 duration-1000" unoptimized={true} onError={(e) => (e.currentTarget.style.display = 'none')} />
+                            <Image src={store.image && store.image.length > 20 ? store.image : 'https://placehold.co/400x400.png'} alt={store.name} fill className="object-cover transition-transform group-hover:scale-110 duration-1000" unoptimized={true} onError={(e) => (e.currentTarget.style.display = 'none')} />
                             {!store.isStoreOpen && <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center"><Badge variant="destructive" className="font-black text-[10px]">مغلق</Badge></div>}
                         </div>
                         <div className="text-right px-1">
