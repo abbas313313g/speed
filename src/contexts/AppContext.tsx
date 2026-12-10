@@ -204,6 +204,14 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             }
             const id = snap.docs[0].id;
             const data = snap.docs[0].data();
+            
+            // Ensure old users get a Wallet ID if missing
+            if (!data.shortWalletId) {
+                const walletId = generateWalletId();
+                await updateDoc(doc(db, "users", id), { shortWalletId: walletId });
+                data.shortWalletId = walletId;
+            }
+
             setUserId(id);
             setUser({ id, ...data } as User);
             safeStorage.set(STORAGE_KEY, id);
