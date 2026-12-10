@@ -6,9 +6,21 @@ export interface User {
   name: string;
   email?: string;
   phone: string;
-  password?: string; // أضفنا كلمة المرور
+  password?: string;
   isAdmin: boolean;
   isGuest?: boolean;
+  shortWalletId?: string; // المعرف الفريد للمحفظة (6 أرقام + حرفين)
+}
+
+export interface WalletTransaction {
+    id: string;
+    userId: string;
+    type: 'deposit' | 'withdraw' | 'transfer_in' | 'transfer_out' | 'order_payment' | 'refund';
+    amount: number;
+    description: string;
+    timestamp: string;
+    relatedUserId?: string; // في حالة التحويل
+    relatedUserName?: string;
 }
 
 export interface Address {
@@ -76,9 +88,9 @@ export interface Restaurant {
   categoryId: string; 
   menuSections?: string[]; 
   isFeatured?: boolean;
-  walletBalance?: number; // الخزنة السحابية الدائمة
+  walletBalance?: number; 
   balanceAdjustment?: number;
-  lastSettleAt?: string; // تاريخ آخر تصفية حساب
+  lastSettleAt?: string; 
   oneSignalId?: string; 
   oneSignalWebId?: string; 
   notificationPreference?: 'app' | 'web' | 'both'; 
@@ -122,12 +134,12 @@ export interface DeliveryWorker {
     idleCount?: number; 
     latitude?: number;
     longitude?: number;
-    walletBalance?: number; // الخزنة السحابية للأرباح
-    officeDebt?: number; // الخزنة السحابية لذمة المكتب (كاش)
+    walletBalance?: number; 
+    officeDebt?: number; 
     balanceAdjustment?: number;
     debtAdjustment?: number;
-    lastProfitSettleAt?: string; // تاريخ آخر تصفية أرباح
-    lastDebtSettleAt?: string; // تاريخ آخر تصفية ذمة
+    lastProfitSettleAt?: string; 
+    lastDebtSettleAt?: string; 
 }
 
 export type OrderStatus = 'unassigned' | 'pending_assignment' | 'preparing' | 'confirmed' | 'ready_for_pickup' | 'on_the_way' | 'delivered' | 'cancelled';
@@ -147,7 +159,7 @@ export interface Order {
     isPaid: boolean;
     isFeePaid: boolean;
     isOrderPaidToOffice: boolean;
-    isBalanceProcessed?: boolean; // حماية ضد تكرار الترحيل المالي
+    isBalanceProcessed?: boolean; 
     branchId: string;
     confirmedAt?: string; 
     isArchived?: boolean; 

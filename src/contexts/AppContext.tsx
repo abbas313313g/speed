@@ -2,14 +2,14 @@
 "use client";
 
 import React, { createContext, useState, useEffect, useCallback, useMemo } from 'react';
-import { collection, doc, arrayUnion, updateDoc, getDocs, query, where, onSnapshot, addDoc, limit, orderBy, increment, getDoc, setDoc } from 'firebase/firestore';
+import { collection, doc, arrayUnion, updateDoc, getDocs, query, where, onSnapshot, addDoc, limit, orderBy, increment, getDoc, setDoc, writeBatch } from 'firebase/firestore';
 import { db } from '@/lib/firebase';
 import { v4 as uuidv4 } from 'uuid';
 import { useToast } from '@/hooks/use-toast';
 import { safeStorage, formatCurrency } from '@/lib/utils';
 import { ToastAction } from '@/components/ui/toast';
 import type { 
-    Product, SupportTicket, Coupon, Address, CartItem, Message, ProductSize, Restaurant, Order, OrderStatus, User
+    Product, SupportTicket, Coupon, Address, CartItem, Message, ProductSize, Restaurant, Order, User, WalletTransaction
 } from '@/lib/types';
 import { useSupportTickets } from '@/hooks/useSupportTickets';
 import { useCoupons } from '@/hooks/useCoupons';
@@ -51,6 +51,8 @@ interface AppContextType {
     isDarkMode: boolean;
     toggleDarkMode: () => void;
     walletBalance: number;
+    walletTransactions: WalletTransaction[];
+    transferWalletFunds: (targetWalletId: string, amount: number) => Promise<boolean>;
     showAddressSheet: boolean;
     setShowAddressSheet: (show: boolean) => void;
 }
@@ -77,6 +79,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const [selectedRestaurantId, setSelectedRestaurantId] = useState<string|null>(null);
     const [isDarkMode, setIsDarkMode] = useState(false);
     const [walletBalance, setWalletBalance] = useState(0);
+    const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
     const [showAddressSheet, setShowAddressSheet] = useState(false);
 
     useEffect(() => {
@@ -85,7 +88,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             if (id) {
                 setUserId(id);
                 if (id !== 'guest_user') {
-                    getDoc(doc(db, "users", id)).then(docSnap => {
+                    onSnapshot(doc(db, "users", id), (docSnap) => {
                         if (docSnap.exists()) {
                             setUser({ id, ...docSnap.data() } as User);
                         }
@@ -107,6 +110,14 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         if (!userId || userId === 'guest_user') return;
         return onSnapshot(doc(db, "wallets", userId), (docSnap) => {
             setWalletBalance(docSnap.exists() ? docSnap.data().balance || 0 : 0);
+        });
+    }, [userId]);
+
+    useEffect(() => {
+        if (!userId || userId === 'guest_user') return;
+        const q = query(collection(db, "walletTransactions"), where("userId", "==", userId), orderBy("timestamp", "desc"), limit(20));
+        return onSnapshot(q, (snapshot) => {
+            setWalletTransactions(snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as WalletTransaction[]);
         });
     }, [userId]);
 
@@ -143,12 +154,18 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         if (pushToHistory) window.history.pushState({ tab: index }, '');
     }, [activeTab]);
 
+    const generateWalletId = () => {
+        const nums = Math.floor(100000 + Math.random() * 900000).toString();
+        const letters = String.fromCharCode(65 + Math.floor(Math.random() * 26)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
+        return nums + letters;
+    };
+
     const register = async (name: string, phone: string, password: string) => {
         try {
             const cleanPhone = phone.trim();
             const phoneRegex = /^07[789]\d{8}$/;
             if (!phoneRegex.test(cleanPhone)) {
-                toast({ title: "رقم الهاتف غير صحيح", description: "يجب أن يكون 11 رقماً ويبدأ بـ 077 أو 078 أو 079", variant: "destructive" });
+                toast({ title: "رقم الهاتف غير صحيح", variant: "destructive" });
                 return false;
             }
             const snap = await getDocs(query(collection(db, "users"), where("phone", "==", cleanPhone), limit(1)));
@@ -157,15 +174,18 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
                 return false;
             }
             const newId = uuidv4();
-            const userData = { name, phone: cleanPhone, password, isAdmin: false, createdAt: new Date().toISOString() };
+            const walletId = generateWalletId();
+            const userData = { name, phone: cleanPhone, password, isAdmin: false, shortWalletId: walletId, createdAt: new Date().toISOString() };
             await setDoc(doc(db, "users", newId), userData);
+            await setDoc(doc(db, "wallets", newId), { userId: newId, balance: 0 });
+            
             setUserId(newId);
             setUser({ id: newId, ...userData } as User);
             safeStorage.set(STORAGE_KEY, newId);
-            toast({ title: "تم إنشاء الحساب بنجاح! 🎉" });
+            toast({ title: "تم إنشاء حسابك السحابي! 🎉" });
             return true;
         } catch (e) { 
-            toast({ title: "فشل إنشاء الحساب السحابي", variant: "destructive" });
+            toast({ title: "فشل إنشاء الحساب", variant: "destructive" });
             return false; 
         }
     };
@@ -175,7 +195,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             const cleanPhone = phone.trim();
             const snap = await getDocs(query(collection(db, "users"), where("phone", "==", cleanPhone), where("password", "==", password), limit(1)));
             if (snap.empty) {
-                toast({ title: "الرقم أو كلمة المرور غير صحيحة", variant: "destructive" });
+                toast({ title: "البيانات غير صحيحة", variant: "destructive" });
                 return false;
             }
             const id = snap.docs[0].id;
@@ -183,47 +203,79 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             setUserId(id);
             setUser({ id, ...data } as User);
             safeStorage.set(STORAGE_KEY, id);
-            toast({ title: "تم تسجيل الدخول بنجاح ✅" });
+            toast({ title: "أهلاً بك مجدداً ✅" });
             return true;
-        } catch (e) { 
-            toast({ title: "فشل تسجيل الدخول", variant: "destructive" });
-            return false; 
-        }
+        } catch (e) { return false; }
     };
 
     const guestLogin = () => {
         setUserId('guest_user');
         setUser({ id: 'guest_user', name: 'ضيف سبيد', phone: '', isAdmin: false, isGuest: true });
         safeStorage.set(STORAGE_KEY, 'guest_user');
-        toast({ title: "أهلاً بك كضيف في سبيد شوب!" });
     };
 
     const logout = () => {
         safeStorage.remove(STORAGE_KEY);
-        safeStorage.remove('speedShopCart');
         window.location.reload();
     };
 
     const addAddress = useCallback(async (a: Omit<Address, 'id' | 'userId' | 'phone'>) => {
-        if (!userId || userId === 'guest_user' || !user?.phone) {
-            toast({ title: "يرجى تسجيل حساب أولاً", description: "لا يمكن إضافة عناوين أو طلب وجبات كضيف لضمان التوثيق.", variant: "destructive" });
-            return;
-        }
+        if (!userId || userId === 'guest_user' || !user?.phone) return;
         try {
-            // ربط رقم هاتف الحساب بالعنوان بشكل ثابت ومنع التغيير
-            await addDoc(collection(db, "addresses"), { 
-                ...a, 
-                userId, 
-                phone: user.phone 
-            });
-        } catch (e) {
-            toast({ title: "خطأ سحابي", variant: "destructive" });
+            await addDoc(collection(db, "addresses"), { ...a, userId, phone: user.phone });
+        } catch (e) {}
+    }, [userId, user]);
+
+    const transferWalletFunds = async (targetWalletId: string, amount: number) => {
+        if (!userId || userId === 'guest_user' || !user) return false;
+        if (amount > walletBalance) {
+            toast({ title: "رصيدك غير كافٍ", variant: "destructive" });
+            return false;
         }
-    }, [userId, user, toast]);
+        if (targetWalletId === user.shortWalletId) {
+            toast({ title: "لا يمكنك التحويل لنفسك", variant: "destructive" });
+            return false;
+        }
+
+        try {
+            const q = query(collection(db, "users"), where("shortWalletId", "==", targetWalletId.toUpperCase()), limit(1));
+            const snap = await getDocs(q);
+            if (snap.empty) {
+                toast({ title: "معرف المحفظة غير موجود", variant: "destructive" });
+                return false;
+            }
+
+            const targetUser = snap.docs[0].data() as User;
+            const targetId = snap.docs[0].id;
+
+            const batch = writeBatch(db);
+            const now = new Date().toISOString();
+
+            batch.update(doc(db, "wallets", userId), { balance: increment(-amount) });
+            batch.update(doc(db, "wallets", targetId), { balance: increment(amount) });
+
+            const outTrans: Omit<WalletTransaction, 'id'> = {
+                userId, type: 'transfer_out', amount, description: `تحويل إلى ${targetUser.name}`, timestamp: now, relatedUserId: targetId, relatedUserName: targetUser.name
+            };
+            const inTrans: Omit<WalletTransaction, 'id'> = {
+                userId: targetId, type: 'transfer_in', amount, description: `استلام من ${user.name}`, timestamp: now, relatedUserId: userId, relatedUserName: user.name
+            };
+
+            batch.set(doc(collection(db, "walletTransactions")), outTrans);
+            batch.set(doc(collection(db, "walletTransactions")), inTrans);
+
+            await batch.commit();
+            toast({ title: `تم تحويل ${formatCurrency(amount)} بنجاح ✅` });
+            return true;
+        } catch (e) {
+            toast({ title: "فشل التحويل البرمجي", variant: "destructive" });
+            return false;
+        }
+    };
 
     const addToCart = useCallback((product: Product, quantity: number, selectedSize?: ProductSize): boolean => {
         if (!userId || userId === 'guest_user') {
-            toast({ title: "يجب تسجيل الدخول للطلب", description: "قم بإنشاء حسابك لربط طلباتك برقم هاتف حقيقي.", variant: "destructive" });
+            toast({ title: "يجب تسجيل الدخول للطلب", variant: "destructive" });
             return false;
         }
         if (addresses.length === 0) {
@@ -232,8 +284,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         }
         if (cart.length > 0 && cart[0].product.restaurantId !== product.restaurantId) {
             toast({
-                title: "تنبيه",
-                description: "لديك طلبات من متجر آخر، هل تريد استبدال السلة؟",
+                title: "استبدال السلة؟",
+                description: "لديك طلبات من متجر آخر، هل تريد حذفها؟",
                 action: <ToastAction altText="نعم" onClick={() => setCart([{ product, quantity, selectedSize }])}>نعم</ToastAction>,
             });
             return false;
@@ -261,10 +313,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     }, [cart, restaurants]);
 
     const placeOrder = useCallback(async (addr: Address, dFee: number, couponCode?: string, walletDiscount = 0): Promise<string | null> => {
-        if (!userId || userId === 'guest_user' || cart.length === 0 || !user?.phone) {
-            toast({ title: "يجب تسجيل الدخول برقم هاتف حقيقي للطلب", variant: "destructive" });
-            return null;
-        }
+        if (!userId || userId === 'guest_user' || cart.length === 0 || !user?.phone) return null;
         try {
             const [lastSnap, histSnap] = await Promise.all([
                 getDocs(query(collection(db, "orders"), orderBy("orderNumber", "desc"), limit(1))),
@@ -293,26 +342,23 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             const rest = restaurants.find(r => r.id === cart[0].product.restaurantId);
             const finalCash = Math.max(0, cTotal + cFee - walletDiscount);
 
-            // ضمان استخدام رقم الهاتف الموثق للحساب فقط
             const docRef = await addDoc(collection(db, "orders"), {
-                orderNumber: nextNum, 
-                userId, 
-                items: cart, 
-                total: finalCash, 
-                walletAmountUsed: walletDiscount,
-                date: new Date().toISOString(), 
-                status: 'unassigned', 
-                address: { ...addr, phone: user.phone }, // فرض الرقم الموثق
-                deliveryFee: dFee, 
-                branchId: rest?.branchId || 'main',
+                orderNumber: nextNum, userId, items: cart, total: finalCash, walletAmountUsed: walletDiscount,
+                date: new Date().toISOString(), status: 'unassigned', address: { ...addr, phone: user.phone },
+                deliveryFee: dFee, branchId: rest?.branchId || 'main',
                 restaurant: rest ? { id: rest.id, name: rest.name, latitude: rest.latitude, longitude: rest.longitude, commissionRate: rest.commissionRate } : null,
                 appliedCoupon: coupon ? { code: coupon.code, discountAmount: appliedDisc } : null
             });
 
-            if (walletDiscount > 0) updateDoc(doc(db, "wallets", userId), { balance: increment(-walletDiscount) });
+            if (walletDiscount > 0) {
+                await updateDoc(doc(db, "wallets", userId), { balance: increment(-walletDiscount) });
+                await addDoc(collection(db, "walletTransactions"), {
+                    userId, type: 'order_payment', amount: walletDiscount, timestamp: new Date().toISOString(), description: `دفع ثمن طلب #${nextNum}`
+                });
+            }
             if (coupon) updateDoc(doc(db, "coupons", coupon.id), { usedCount: increment(1), usedBy: arrayUnion(userId) });
             
-            const adminMsg = `🔔 *طلب جديد!* \n📌 #${nextNum}\n🏠 ${rest?.name}\n💰 ${formatCurrency(finalCash)}\n📞 ${user.phone}`;
+            const adminMsg = `🔔 *طلب جديد!* \n📌 #${nextNum}\n🏠 ${rest?.name}\n💰 ${formatCurrency(finalCash)}`;
             telegramConfigs.filter(c => c.type === 'admin_orders' && (c.targetBranchId === 'all' || c.targetBranchId === rest?.branchId)).forEach(c => sendTelegramMessage(c.chatId, adminMsg));
 
             clearCart();
@@ -325,8 +371,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         isMainDataReady: !bannersLoading && !restaurantsLoading && !ordersLoading, 
         placeOrder, createSupportTicket: (m: Message) => createTicketHook(m, userId!, user?.name || 'زبون', addresses[0]?.deliveryZone),
         addMessageToTicket: addMsgHook, cart, addToCart, removeFromCart, updateCartQuantity, clearCart, cartTotal, userId, user, addresses, 
-        addAddress, register, login, guestLogin, logout, isDarkMode, toggleDarkMode, walletBalance, showAddressSheet, setShowAddressSheet,
-        deleteAddress: (id: string) => updateDoc(doc(db, "addresses", id), { userId: 'deleted' }),
+        addAddress, register, login, guestLogin, logout, isDarkMode, toggleDarkMode, walletBalance, walletTransactions, transferWalletFunds,
+        showAddressSheet, setShowAddressSheet, deleteAddress: (id: string) => updateDoc(doc(db, "addresses", id), { userId: 'deleted' }),
         mySupportTickets: useMemo(() => supportTickets.filter(t => t.userId === userId).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime()), [userId, supportTickets]),
         activeTab, previousTab, setActiveTab, selectedProductId, setSelectedProductId, selectedRestaurantId, setSelectedRestaurantId
     };

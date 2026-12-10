@@ -4,15 +4,13 @@
 import { useState, useEffect, useContext } from 'react';
 import { BottomNav } from '@/components/BottomNav';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import { HardHat, AlertCircle, MapPin, Loader2, CheckCircle2, User, KeyRound, Smartphone, LogIn, UserPlus, Languages, Lock, ShieldCheck } from 'lucide-react';
+import { HardHat, AlertCircle, MapPin, Loader2, CheckCircle2, Languages, LogIn, UserPlus, ShieldCheck } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Sheet, SheetContent, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import { isLocationInAllowedZones } from '@/lib/utils';
 import { useToast } from '@/hooks/use-toast';
 import { AppContext } from '@/contexts/AppContext';
-import { db } from '@/lib/firebase';
-import { doc, updateDoc, increment } from 'firebase/firestore';
 
 import HomePage from './home/page';
 import ProductsPage from './products/page';
@@ -24,6 +22,7 @@ import ProductDetailPage from './products/[id]/page';
 import RestaurantProductsPage from './restaurants/[id]/page';
 import AddAddressPage from './account/add-address/page';
 import RestaurantReelsPage from './restaurants-reels/page';
+import WalletPage from './wallet/page';
 
 export default function MainAppLayout() {
   const context = useContext(AppContext);
@@ -213,6 +212,7 @@ export default function MainAppLayout() {
           <div className="spa-page-view">{visitedTabs.has(9) ? <ProductDetailPage /> : null}</div>
           <div className="spa-page-view">{visitedTabs.has(10) ? <RestaurantProductsPage /> : null}</div>
           <div className="spa-page-view">{visitedTabs.has(11) ? <RestaurantReelsPage /> : null}</div>
+          <div className="spa-page-view">{visitedTabs.has(12) ? <WalletPage /> : null}</div>
         </div>
       </main>
       <BottomNav />
@@ -323,7 +323,7 @@ export default function MainAppLayout() {
                                 <Input value={newAddr.name} onChange={(e)=>setNewAddr({...newAddr, name: e.target.value})} placeholder={lang === 'ar' ? "المنزل، العمل..." : "Home, Work..."} className="h-14 rounded-2xl bg-muted/30 border-none font-bold" />
                             </div>
                             <div className="space-y-1">
-                                <label className="text-[10px] font-black uppercase text-slate-400 flex items-center gap-1 justify-end">{t.phone} <Lock className="h-2 w-2"/></label>
+                                <label className="text-[10px] font-black uppercase text-slate-400 flex items-center gap-1 justify-end">{t.phone} <ShieldCheck className="h-2 w-2"/></label>
                                 <div className="h-14 rounded-2xl bg-slate-100 border-2 border-dashed flex items-center justify-center text-xl font-black tracking-widest text-slate-400" dir="ltr">
                                     {user?.phone || '---'}
                                 </div>

@@ -18,7 +18,8 @@ import {
   LayoutGrid,
   CheckCircle2,
   Home as HomeIcon,
-  Info
+  Info,
+  ArrowRightLeft
 } from "lucide-react";
 import {
   Carousel,
@@ -63,7 +64,6 @@ export default function HomePage() {
     addresses.find(a => a.id === selectedAddressId) || addresses[0], 
   [addresses, selectedAddressId]);
 
-  // عرض أول 3 متاجر فقط كما طلب المستخدم
   const homeStores = useMemo(() => {
     return restaurants.slice(0, 3);
   }, [restaurants]);
@@ -95,19 +95,18 @@ export default function HomePage() {
   return (
     <div className="min-h-full bg-[#f8fafc] dark:bg-slate-950 pb-32 animate-in fade-in duration-700 text-right overflow-x-hidden">
       
-      {/* Header الاحترافي الموحد */}
       <header className="sticky top-0 z-50 bg-white/80 dark:bg-slate-900/80 backdrop-blur-xl border-b border-slate-100 dark:border-slate-800 px-4 py-4 rounded-b-[2.8rem] shadow-sm">
         <div className="flex justify-between items-center flex-row-reverse">
             <Sheet open={isAccountSheetOpen} onOpenChange={setIsAccountSheetOpen}>
                 <SheetTrigger asChild>
                     <button className="flex items-center gap-3 group active:scale-95 transition-all">
                         <div className="text-right">
-                            <h1 className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">توصيل إلى</h1>
+                            <h1 className="text-[9px] font-black text-slate-400 uppercase tracking-widest leading-none">حسابي</h1>
                             <div className="flex items-center gap-1">
                                 <span className="text-lg font-black text-slate-800 dark:text-white">
-                                    {activeAddress?.name || "أضف عنواناً"}
+                                    {user?.name || "دخول الحساب"}
                                 </span>
-                                <ChevronDown className="h-4 w-4 text-primary animate-bounce" />
+                                <ChevronDown className="h-4 w-4 text-primary" />
                             </div>
                         </div>
                         <div className="p-3 bg-primary/10 rounded-2xl border-2 border-primary/5 shadow-inner">
@@ -127,18 +126,21 @@ export default function HomePage() {
                             </Button>
                         </SheetHeader>
 
-                        <div className="bg-primary p-6 rounded-[2.5rem] text-white flex justify-between items-center flex-row-reverse relative overflow-hidden shadow-2xl">
+                        <button 
+                            onClick={() => { setIsAccountSheetOpen(false); setActiveTab(12); }}
+                            className="bg-primary p-6 rounded-[2.5rem] text-white flex justify-between items-center flex-row-reverse relative overflow-hidden shadow-2xl active:scale-95 transition-all"
+                        >
                             <div className="absolute left-[-20px] top-[-20px] opacity-10"><Wallet className="h-32 w-32" /></div>
                             <div className="relative z-10">
-                                <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">رصيد محفظتي</p>
+                                <p className="text-[10px] font-black text-white/70 uppercase tracking-widest mb-1">رصيد محفظتي (عرض التفاصيل)</p>
                                 <div className="text-4xl font-black tracking-tighter">{formatCurrency(walletBalance)}</div>
                             </div>
-                            <div className="p-4 bg-white/20 rounded-[1.5rem] backdrop-blur-md relative z-10"><Wallet className="h-8 w-8" /></div>
-                        </div>
+                            <div className="p-4 bg-white/20 rounded-[1.5rem] backdrop-blur-md relative z-10"><ArrowRightLeft className="h-8 w-8 text-white" /></div>
+                        </button>
 
                         <div className="space-y-4">
                             <div className="flex items-center justify-between flex-row-reverse">
-                                <h3 className="text-xl font-black">عناويني المسجلة</h3>
+                                <h3 className="text-xl font-black">عناويني والمنطقة</h3>
                                 <button onClick={() => { setIsAccountSheetOpen(false); setActiveTab(6); }} className="text-primary font-black text-xs flex items-center gap-1"><Plus className="h-4 w-4"/> إضافة جديد</button>
                             </div>
                             <ScrollArea className="max-h-[300px] pr-2">
@@ -191,7 +193,7 @@ export default function HomePage() {
                     {banners.map((banner, index) => (
                         <CarouselItem key={banner.id} className="basis-full px-1">
                             <div className="relative aspect-[21/10] w-full overflow-hidden rounded-[2.8rem] shadow-2xl border-4 border-white dark:border-slate-800">
-                                <Image src={banner.image} fill alt="" className="object-cover" unoptimized={true} priority={index === 0} />
+                                <Image src={banner.image} fill alt="" className="object-cover" unoptimized={true} priority={index === 0} onError={(e) => (e.currentTarget.style.display = 'none')} />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
                             </div>
                         </CarouselItem>
@@ -204,13 +206,14 @@ export default function HomePage() {
             <div className="flex items-center justify-between mb-5 px-1 flex-row-reverse">
                 <h2 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">التصنيفات</h2>
             </div>
-            <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-2 px-1">
+            <div className="flex gap-4 overflow-x-auto scrollbar-hide pb-4 px-1">
                 {categories.map((category) => {
                     const Icon = category.icon || ShoppingBasket;
                     return (
-                        <button key={category.id} onClick={() => setActiveTab(2)} className="flex flex-col items-center gap-3 shrink-0 group">
-                            <div className="h-20 w-20 rounded-[2.2rem] flex items-center justify-center shadow-xl bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 transition-all">
-                                <Icon className="h-10 w-10" />
+                        <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-3 shrink-0 group">
+                            <div className="h-20 w-20 rounded-[2.2rem] flex items-center justify-center shadow-[4px_4px_10px_rgba(0,0,0,0.1),-2px_-2px_10px_rgba(255,255,255,0.8)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 group-active:shadow-inner transition-all relative overflow-hidden">
+                                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent opacity-50" />
+                                <Icon className="h-10 w-10 relative z-10 drop-shadow-md" />
                             </div>
                             <span className="text-[11px] font-black text-slate-600 dark:text-slate-400">{category.name}</span>
                         </button>
@@ -232,7 +235,7 @@ export default function HomePage() {
                         className="w-full bg-white dark:bg-slate-900 rounded-[2.5rem] p-4 shadow-xl border-2 border-white dark:border-slate-800 relative group active:scale-[0.98] transition-all overflow-hidden"
                     >
                         <div className="relative aspect-square w-full overflow-hidden rounded-[2rem] mb-3 shadow-inner">
-                            <Image src={store.image} alt={store.name} fill className="object-cover transition-transform group-hover:scale-110 duration-1000" unoptimized={true} />
+                            <Image src={store.image} alt={store.name} fill className="object-cover transition-transform group-hover:scale-110 duration-1000" unoptimized={true} onError={(e) => (e.currentTarget.style.display = 'none')} />
                             {!store.isStoreOpen && <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center"><Badge variant="destructive" className="font-black text-[10px]">مغلق</Badge></div>}
                         </div>
                         <div className="text-right px-1">
@@ -245,14 +248,13 @@ export default function HomePage() {
                     </div>
                 ))}
                 
-                {/* زر عرض الكل بنظام الريلز */}
                 <button 
                     onClick={() => setActiveTab(11)}
                     className="w-full aspect-square bg-primary rounded-[2.5rem] p-6 shadow-2xl flex flex-col items-center justify-center gap-3 active:scale-95 transition-all text-white relative overflow-hidden"
                 >
                     <div className="absolute top-0 right-0 w-20 h-20 bg-white/10 rounded-full -mr-10 -mt-10" />
-                    <div className="p-4 bg-white/20 rounded-2xl backdrop-blur-md">
-                        <LayoutGrid className="h-10 w-10 text-white" />
+                    <div className="p-4 bg-white/20 rounded-2xl backdrop-blur-md shadow-inner border border-white/20">
+                        <LayoutGrid className="h-10 w-10 text-white drop-shadow-lg" />
                     </div>
                     <span className="font-black text-xl italic tracking-tighter">عرض الكل</span>
                     <p className="text-[10px] font-bold opacity-70">استكشف المتاجر</p>

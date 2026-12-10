@@ -1,10 +1,11 @@
 
 "use client";
 
-import { useMemo, useContext, useState, useRef, useEffect } from 'react';
+import { useMemo, useContext, useState } from 'react';
 import Image from 'next/image';
-import { ArrowRight, Star, Bike, Navigation2, ShoppingBag, ArrowUp, ChevronLeft, MapPin, Sparkles, Loader2 } from 'lucide-react';
+import { ArrowRight, Star, Bike, Navigation2, ShoppingBag, ArrowUp, ChevronLeft, Loader2, ShoppingBasket } from 'lucide-react';
 import { useRestaurants } from '@/hooks/useRestaurants';
+import { useCategories } from '@/hooks/useCategories';
 import { AppContext } from '@/contexts/AppContext';
 import { calculateDistance, calculateDeliveryFee, formatCurrency, cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
@@ -13,16 +14,21 @@ import { Button } from '@/components/ui/button';
 export default function RestaurantReelsPage() {
   const context = useContext(AppContext);
   const { restaurants, isLoading } = useRestaurants();
+  const { categories } = useCategories();
+  const [activeCategoryId, setActiveCategoryId] = useState('all');
   
   if (!context) return null;
   const { addresses, setActiveTab, setSelectedRestaurantId } = context;
 
-  // العنوان النشط من السياق
   const activeAddress = addresses[0]; 
 
-  // مضاعفة المصفوفة لعمل تكرار لانهائي وهمي
   const restaurantData = useMemo(() => {
-    return restaurants.map(r => {
+    let list = restaurants;
+    if (activeCategoryId !== 'all') {
+        list = list.filter(r => r.categoryId === activeCategoryId);
+    }
+    
+    return list.map(r => {
       let distance = 0;
       let fee = 1000;
       if (activeAddress && activeAddress.latitude && r.latitude) {
@@ -31,13 +37,12 @@ export default function RestaurantReelsPage() {
       }
       return { ...r, distance, fee };
     });
-  }, [restaurants, activeAddress]);
+  }, [restaurants, activeAddress, activeCategoryId]);
 
-  // إنشاء قائمة لا تنتهي عبر تكرار العناصر لضمان التمرير المستمر
   const loopedRestaurants = useMemo(() => {
       if (restaurantData.length === 0) return [];
-      // نكرر القائمة 10 مرات لضمان تجربة ريلز لا تنتهي بسهولة
-      return [...restaurantData, ...restaurantData, ...restaurantData, ...restaurantData, ...restaurantData];
+      // تكرار المصفوفة لضمان تجربة لا تنتهي
+      return [...restaurantData, ...restaurantData, ...restaurantData];
   }, [restaurantData]);
 
   const handleStoreClick = (id: string) => {
@@ -45,32 +50,55 @@ export default function RestaurantReelsPage() {
     setActiveTab(10);
   };
 
-  if (isLoading) return <div className="h-full w-full flex items-center justify-center bg-black"><Loader2 className="animate-spin text-primary h-12 w-12"/></div>;
+  if (isLoading) return <div className="h-[100dvh] w-full flex items-center justify-center bg-black"><Loader2 className="animate-spin text-primary h-12 w-12"/></div>;
 
   return (
-    <div className="h-screen w-full bg-black text-right relative overflow-hidden">
-      {/* هيدر التحكم */}
-      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex justify-between items-center flex-row-reverse bg-gradient-to-b from-black/80 to-transparent">
-          <div className="flex items-center gap-3">
-              <div className="text-right">
-                <h1 className="text-xl font-black text-white italic leading-none">متاجر سبيد</h1>
-                <p className="text-[9px] font-black text-primary uppercase tracking-widest mt-1">تصفح بأسلوب الريلز</p>
+    <div className="h-[100dvh] w-full bg-black text-right relative overflow-hidden flex flex-col">
+      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex flex-col gap-6 bg-gradient-to-b from-black/90 via-black/40 to-transparent">
+          <div className="flex justify-between items-center flex-row-reverse">
+              <div className="flex items-center gap-3">
+                  <div className="text-right">
+                    <h1 className="text-xl font-black text-white italic leading-none">متاجر سبيد</h1>
+                    <p className="text-[9px] font-black text-primary uppercase tracking-widest mt-1">استكشف الوجبات بأسلوب الريلز</p>
+                  </div>
+                  <div className="p-3 bg-primary rounded-2xl shadow-xl shadow-primary/20"><ShoppingBag className="h-6 w-6 text-white"/></div>
               </div>
-              <div className="p-3 bg-primary rounded-2xl shadow-xl shadow-primary/20"><ShoppingBag className="h-6 w-6 text-white"/></div>
+              <button onClick={() => setActiveTab(0)} className="p-3 bg-white/10 backdrop-blur-md rounded-2xl text-white active:scale-75 transition-all">
+                  <ArrowRight className="h-6 w-6"/>
+              </button>
           </div>
-          <button onClick={() => setActiveTab(0)} className="p-3 bg-white/10 backdrop-blur-md rounded-2xl text-white active:scale-75 transition-all">
-              <ArrowRight className="h-6 w-6"/>
-          </button>
+
+          <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 px-1">
+              <button 
+                onClick={() => setActiveCategoryId('all')}
+                className={cn("h-10 px-6 rounded-full font-black text-xs transition-all border-2", activeCategoryId === 'all' ? "bg-primary border-primary text-white" : "bg-black/30 border-white/20 text-white")}
+              >
+                  الكل
+              </button>
+              {categories.map((cat) => (
+                  <button 
+                    key={cat.id}
+                    onClick={() => setActiveCategoryId(cat.id)}
+                    className={cn(
+                        "h-10 px-5 rounded-full font-black text-xs transition-all flex items-center gap-2 border-2", 
+                        activeCategoryId === cat.id ? "bg-primary border-primary text-white" : "bg-black/30 border-white/20 text-white"
+                    )}
+                  >
+                      <div className="p-1.5 bg-white/10 rounded-lg shadow-inner">
+                         {cat.icon ? <cat.icon className="h-3.5 w-3.5" /> : <ShoppingBasket className="h-3.5 w-3.5"/>}
+                      </div>
+                      {cat.name}
+                  </button>
+              ))}
+          </div>
       </header>
 
-      {/* حاوية الريلز بنظام الـ Snap Scrolling العمودي */}
-      <div className="h-full w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide">
-          {loopedRestaurants.map((store, index) => (
+      <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch">
+          {loopedRestaurants.length > 0 ? loopedRestaurants.map((store, index) => (
               <div 
                 key={`${store.id}-${index}`}
-                className="h-screen w-full snap-start relative flex flex-col justify-end p-6 pb-32"
+                className="h-[100dvh] w-full snap-start relative flex flex-col justify-end p-6 pb-32"
               >
-                  {/* صورة الخلفية (الريل) */}
                   <div className="absolute inset-0 z-0">
                       <Image 
                         src={store.image} 
@@ -78,11 +106,11 @@ export default function RestaurantReelsPage() {
                         alt={store.name} 
                         className="object-cover" 
                         unoptimized={true} 
+                        onError={(e) => (e.currentTarget.style.display = 'none')}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/20 to-black/30" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-black via-black/10 to-black/20" />
                   </div>
 
-                  {/* معلومات المتجر العائمة */}
                   <div className="relative z-10 space-y-6 animate-in slide-in-from-bottom-8 duration-700">
                       <div className="flex items-center justify-between flex-row-reverse">
                           <div className="text-right">
@@ -90,23 +118,23 @@ export default function RestaurantReelsPage() {
                               <h2 className="text-4xl font-black text-white leading-none tracking-tighter drop-shadow-2xl">{store.name}</h2>
                               <div className="flex items-center gap-3 justify-end mt-3">
                                   <div className="flex items-center gap-1 text-amber-400">
-                                      <Star className="h-4 w-4 fill-amber-400" />
+                                      <Star className="h-4 w-4 fill-amber-400 drop-shadow-md" />
                                       <span className="text-sm font-black">{store.rating}</span>
                                   </div>
-                                  <span className="text-white/40 text-xs font-bold">توصيل فائق السرعة ⚡</span>
+                                  <span className="text-white/60 text-xs font-bold bg-white/10 px-3 py-1 rounded-full backdrop-blur-sm">توصيل فائق السرعة ⚡</span>
                               </div>
                           </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
-                           <div className="bg-white/10 backdrop-blur-xl p-5 rounded-[2.2rem] border border-white/10 shadow-2xl flex flex-col items-center gap-1">
-                                <Bike className="h-6 w-6 text-primary animate-bounce" />
-                                <span className="text-[10px] font-black text-white/60 uppercase">أجرة التوصيل</span>
+                           <div className="bg-white/10 backdrop-blur-xl p-5 rounded-[2.2rem] border border-white/20 shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
+                                <div className="p-3 bg-primary/20 rounded-2xl shadow-inner"><Bike className="h-6 w-6 text-primary animate-bounce" /></div>
+                                <span className="text-[10px] font-black text-white/60 uppercase mt-1">أجرة التوصيل</span>
                                 <span className="text-2xl font-black text-white tracking-tighter">{formatCurrency(store.fee)}</span>
                            </div>
-                           <div className="bg-white/10 backdrop-blur-xl p-5 rounded-[2.2rem] border border-white/10 shadow-2xl flex flex-col items-center gap-1">
-                                <Navigation2 className="h-6 w-6 text-white" />
-                                <span className="text-[10px] font-black text-white/60 uppercase">المسافة</span>
+                           <div className="bg-white/10 backdrop-blur-xl p-5 rounded-[2.2rem] border border-white/20 shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
+                                <div className="p-3 bg-white/20 rounded-2xl shadow-inner"><Navigation2 className="h-6 w-6 text-white" /></div>
+                                <span className="text-[10px] font-black text-white/60 uppercase mt-1">المسافة</span>
                                 <span className="text-2xl font-black text-white tracking-tighter">{store.distance.toFixed(1)} كم</span>
                            </div>
                       </div>
@@ -114,16 +142,16 @@ export default function RestaurantReelsPage() {
                       <div className="pt-2">
                         <Button 
                             onClick={() => handleStoreClick(store.id)}
-                            className="w-full h-20 rounded-[2.2rem] bg-primary hover:bg-primary/90 text-white text-2xl font-black shadow-2xl shadow-primary/30 flex items-center justify-center gap-4 group"
+                            className="w-full h-20 rounded-[2.5rem] bg-primary hover:bg-primary/90 text-white text-2xl font-black shadow-2xl shadow-primary/30 flex items-center justify-center gap-4 group border-4 border-white/10"
                         >
-                            اطلب الآن من المنيو
+                            تصفح المنيو الآن
                             <ChevronLeft className="h-8 w-8 group-active:translate-x-[-10px] transition-transform" />
                         </Button>
                       </div>
                   </div>
 
                   {!store.isStoreOpen && (
-                      <div className="absolute inset-0 z-20 bg-black/60 backdrop-blur-sm flex items-center justify-center">
+                      <div className="absolute inset-0 z-20 bg-black/60 backdrop-blur-md flex items-center justify-center">
                           <div className="transform rotate-[-12deg] bg-red-600 text-white px-12 py-5 rounded-[2.5rem] border-4 border-white shadow-3xl">
                              <h3 className="text-4xl font-black italic">مغلق الآن</h3>
                              <p className="text-center font-bold text-sm mt-1 opacity-80">نعتذر عن استقبال الطلبات</p>
@@ -131,10 +159,16 @@ export default function RestaurantReelsPage() {
                       </div>
                   )}
               </div>
-          ))}
+          )) : (
+              <div className="h-full w-full flex flex-col items-center justify-center text-white/40 gap-4">
+                  <div className="p-10 bg-white/5 rounded-full border-2 border-dashed border-white/10">
+                      <ShoppingBasket className="h-20 w-20" />
+                  </div>
+                  <p className="font-black text-xl">لا توجد متاجر في هذا القسم</p>
+              </div>
+          )}
       </div>
 
-      {/* تلميح السحب للأعلى */}
       <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 opacity-40 animate-bounce pointer-events-none">
           <span className="text-[9px] font-black text-white uppercase tracking-[0.3em]">اسحب للأعلى</span>
           <ArrowUp className="h-4 w-4 text-white" />
