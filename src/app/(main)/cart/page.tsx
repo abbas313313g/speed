@@ -4,7 +4,7 @@
 import { useState, useMemo, useContext } from "react";
 import Image from "next/image";
 import { Button } from "@/components/ui/button";
-import { ShoppingBag, Minus, Plus, Trash2, Home, Loader2, MapPin, ReceiptText, Ticket, Store, ClipboardList, Percent, Wallet, CheckCircle2, ArrowRight } from "lucide-react";
+import { ShoppingBag, Minus, Plus, Trash2, Home, Loader2, MapPin, ReceiptText, Ticket, Store, ClipboardList, Percent, Wallet, CheckCircle2, ArrowRight, History } from "lucide-react";
 import { formatCurrency, calculateDistance, calculateDeliveryFee, cn } from "@/lib/utils";
 import { useToast } from "@/hooks/use-toast";
 import { Separator } from "@/components/ui/separator";
@@ -31,9 +31,6 @@ export default function CartPage() {
   const { restaurants } = useRestaurants();
   const { coupons } = useCoupons();
 
-  // جلب العنوان المختار من السياق العام (الذي تم اختياره من الصفحة الرئيسية)
-  const selectedAddressId = context?.selectedProductId; // Note: reuse this logic or ensure selectedAddressId is in context
-  // Let's assume for now we use the first address if not explicitly selected elsewhere
   const activeAddress = addresses[0]; 
 
   const cartRestaurant = useMemo(() => {
@@ -90,18 +87,22 @@ export default function CartPage() {
   if (cart.length === 0) {
     return (
       <div className="flex flex-col items-center justify-center h-[calc(100vh-8rem)] text-center p-8 bg-[#f8fafc] dark:bg-slate-950">
-        <div className="p-16 bg-white dark:bg-slate-900 rounded-[4rem] shadow-2xl space-y-8 animate-in zoom-in duration-500">
-            <div className="p-10 bg-primary/10 rounded-full w-fit mx-auto relative">
-                <ShoppingBag className="h-24 w-24 text-primary" />
-                <div className="absolute -top-2 -right-2 bg-red-500 text-white p-3 rounded-full animate-ping" />
+        <div className="p-12 bg-white dark:bg-slate-900 rounded-[3.5rem] shadow-2xl space-y-8 animate-in zoom-in duration-500">
+            <div className="p-8 bg-primary/10 rounded-full w-fit mx-auto">
+                <ShoppingBag className="h-16 w-16 text-primary" />
             </div>
             <div>
-                <h2 className="text-4xl font-black text-slate-800 dark:text-white leading-tight">سلتك بانتظار <br/> اختياراتك!</h2>
-                <p className="text-muted-foreground font-bold mt-4">ابدأ بتصفح المتاجر الآن وأضف وجباتك المفضلة.</p>
+                <h2 className="text-3xl font-black text-slate-800 dark:text-white leading-tight">سلتك فارغة!</h2>
+                <p className="text-muted-foreground font-bold mt-2">ابدأ بتصفح المتاجر الآن وأضف وجباتك.</p>
             </div>
-            <Button onClick={() => context?.setActiveTab(1)} className="w-full h-16 rounded-[1.8rem] text-xl font-black shadow-xl shadow-primary/20 transition-all active:scale-95">
-                تصفح المتاجر الآن
-            </Button>
+            <div className="space-y-3">
+                <Button onClick={() => context?.setActiveTab(1)} className="w-full h-14 rounded-2xl text-lg font-black shadow-xl shadow-primary/20">
+                    تصفح المتاجر الآن
+                </Button>
+                <Button onClick={() => context?.setActiveTab(4)} variant="outline" className="w-full h-14 rounded-2xl text-lg font-black gap-2 border-2">
+                    <History className="h-5 w-5" /> سجل طلباتي
+                </Button>
+            </div>
         </div>
       </div>
     );
