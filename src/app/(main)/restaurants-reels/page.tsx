@@ -95,8 +95,9 @@ export default function RestaurantReelsPage() {
 
       <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch h-full">
           {displayList.length > 0 ? displayList.map((store, index) => {
-              const isPharmacy = categories.find(c => c.id === store.categoryId)?.name.includes('صيدلية');
-              const fallback = isPharmacy ? 'https://picsum.photos/seed/pharmacy/800/1200' : 'https://picsum.photos/seed/food/800/1200';
+              const category = categories.find(c => c.id === store.categoryId);
+              // استخدام صورة البديل المخصصة للقسم في حال فشل المتجر
+              const fallback = category?.fallbackImage || 'https://picsum.photos/seed/speed/800/1200';
               
               return (
               <div 
@@ -123,7 +124,9 @@ export default function RestaurantReelsPage() {
                   <div className="relative z-10 space-y-6 animate-in slide-in-from-bottom-8 duration-700">
                       <div className="flex items-center justify-between flex-row-reverse">
                           <div className="text-right">
-                              <Badge className="bg-primary text-white border-none font-black text-[10px] mb-2 px-4 h-7 rounded-full shadow-lg">متجر موثوق ✅</Badge>
+                              <Badge className={cn("border-none font-black text-[10px] mb-2 px-4 h-7 rounded-full shadow-lg", store.isStoreOpen ? "bg-primary text-white" : "bg-red-600 text-white animate-pulse")}>
+                                  {store.isStoreOpen ? "متجر موثوق ✅" : "مغلق حالياً ❌"}
+                              </Badge>
                               <h2 className="text-4xl font-black text-foreground leading-none tracking-tighter drop-shadow-2xl">{store.name}</h2>
                               <div className="flex items-center gap-3 justify-end mt-3">
                                   <div className="flex items-center gap-1 text-amber-400">
@@ -160,8 +163,8 @@ export default function RestaurantReelsPage() {
                   </div>
 
                   {!store.isStoreOpen && (
-                      <div className="absolute inset-0 z-20 bg-background/60 backdrop-blur-md flex items-center justify-center">
-                          <div className="transform rotate-[-12deg] bg-red-600 text-white px-12 py-5 rounded-[2.5rem] border-4 border-white shadow-3xl">
+                      <div className="absolute inset-0 z-20 bg-black/20 backdrop-blur-[2px] pointer-events-none flex items-center justify-center">
+                          <div className="transform rotate-[-12deg] bg-red-600/90 text-white px-12 py-5 rounded-[2.5rem] border-4 border-white shadow-3xl">
                              <h3 className="text-4xl font-black italic">مغلق الآن</h3>
                              <p className="text-center font-bold text-sm mt-1 opacity-80">نعتذر عن استقبال الطلبات</p>
                           </div>
