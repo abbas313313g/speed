@@ -10,7 +10,12 @@ import { calculateDistance, formatCurrency } from '@/lib/utils';
 import { useTelegramConfigs } from './useTelegramConfigs';
 import { sendTelegramMessage } from '@/lib/telegram';
 
-export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKey?: number) => {
+/**
+ * محرك إدارة الطلبات المطور:
+ * يتميز بنظام ترشيد القراءات لضمان عدم استهلاك الكوتا.
+ * العمليات الخلفية الثقيلة تعمل فقط في وضع الإدارة.
+ */
+export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey?: number, isManagement: boolean = false) => {
     const [allOrders, setAllOrders] = useState<Order[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const { toast } = useToast();
@@ -20,24 +25,27 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
     const lastCleanupTimeRef = useRef(0);
     const onlineWorkersRef = useRef<DeliveryWorker[]>([]);
 
+    // جلب المناديب المتصلين (فقط للإدارة) لتقليل القراءات
     useEffect(() => {
+        if (!isManagement) return;
         const workersRef = collection(db, "deliveryWorkers");
         const wQuery = query(workersRef, where("isOnline", "==", true), where("isActive", "==", true));
         const unsub = onSnapshot(wQuery, (snap) => {
             onlineWorkersRef.current = snap.docs.map(d => ({ id: d.id, ...d.data() })) as DeliveryWorker[];
         });
         return () => unsub();
-    }, []);
+    }, [isManagement]);
 
+    // وظيفة تنظيف التعيينات المنتهية صلاحيتها
     const cleanupTimedOutAssignments = useCallback(async (orders: Order[]) => {
         const now = Date.now();
-        if (now - lastCleanupTimeRef.current < 8000) return; // تسريع الفحص
+        if (now - lastCleanupTimeRef.current < 15000) return; // فحص كل 15 ثانية لتقليل الضغط
         lastCleanupTimeRef.current = now;
 
         const timedOutOrders = orders.filter(o => 
             o.status === 'confirmed' && 
             o.confirmedAt && 
-            (now - new Date(o.confirmedAt).getTime() > 18000) // تقليل وقت الانتظار
+            (now - new Date(o.confirmedAt).getTime() > 25000) 
         );
 
         for (const order of timedOutOrders) {
@@ -53,10 +61,12 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
         }
     }, []);
 
+    // محرك التعيين التلقائي (يعمل فقط في لوحة الأدمن)
     const autoAssignOrders = useCallback(async (orders: Order[]) => {
-        if (isAssigningRef.current) return;
+        if (isAssigningRef.current || !isManagement) return;
         const pendingOrders = orders.filter(o => o.status === 'pending_assignment');
         if (pendingOrders.length === 0) return;
+        
         isAssigningRef.current = true;
         try {
             const onlineWorkers = onlineWorkersRef.current;
@@ -68,7 +78,7 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
                         candidates = onlineWorkers.filter(w => 
                             w.id !== lastSkipped &&
                             w.latitude && w.longitude && order.restaurant?.latitude && order.restaurant?.longitude &&
-                            calculateDistance(order.restaurant.latitude, order.restaurant.longitude, w.latitude, w.longitude) < 20
+                            calculateDistance(order.restaurant.latitude, order.restaurant.longitude, w.latitude, w.longitude) < 25
                         );
                     }
                     if (candidates.length > 0) {
@@ -85,20 +95,21 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
             }
         } catch (e) {
         } finally {
-            setTimeout(() => { isAssigningRef.current = false; }, 2000);
+            setTimeout(() => { isAssigningRef.current = false; }, 3000);
         }
-    }, []);
+    }, [isManagement]);
 
     useEffect(() => {
         setIsLoading(true);
         const ordersRef = collection(db, 'orders');
         let q;
         
-        // تحسين الاستعلام ليكون بأعلى سرعة ممكنة (High Priority)
+        // بناء الاستعلام مع تقييد صارم للنتائج لتقليل استهلاك الكوتا
         if (branchId && branchId !== 'all') {
             q = query(
                 ordersRef, 
                 where("branchId", "==", branchId),
+                orderBy("date", "desc"),
                 limit(fetchLimit)
             );
         } else {
@@ -107,20 +118,20 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
 
         const unsub = onSnapshot(q, { includeMetadataChanges: false }, (snapshot) => {
             let data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[];
-            if (branchId && branchId !== 'all') {
-                data = data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
-            }
             setAllOrders(data);
             setIsLoading(false);
-            if (!snapshot.metadata.fromCache) {
+
+            // تشغيل المهام التلقائية فقط إذا كان المصدر هو السيرفر وليس الكاش المحلي، وفقط في وضع الإدارة
+            if (isManagement && !snapshot.metadata.fromCache) {
                 cleanupTimedOutAssignments(data);
                 autoAssignOrders(data);
             }
         }, (error) => {
             setIsLoading(false);
+            console.error("Firestore Orders Error:", error);
         });
         return () => unsub();
-    }, [branchId, fetchLimit, refreshKey, autoAssignOrders, cleanupTimedOutAssignments]);
+    }, [branchId, fetchLimit, refreshKey, isManagement, autoAssignOrders, cleanupTimedOutAssignments]);
     
     const updateOrderStatus = useCallback(async (orderId: string, status: OrderStatus, workerId?: string) => {
         try {
@@ -129,6 +140,7 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
             if (!orderSnap.exists()) return false;
             const currentOrder = { id: orderSnap.id, ...orderSnap.data() } as Order;
             const updateData: any = { status };
+
             if (status === 'preparing' && workerId) {
                 updateData.deliveryWorkerId = workerId;
                 updateData.confirmedAt = null; 
@@ -140,16 +152,20 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
                 updateData.status = 'pending_assignment'; 
                 if (workerId) updateData.lastSkippedWorkerId = workerId; 
             }
+
+            // معالجة الأرباح والمحافظ السحابية (مرة واحدة فقط عند التوصيل)
             if (status === 'delivered' && !currentOrder.isBalanceProcessed) {
                 const batch = writeBatch(db);
                 const itemsTotal = currentOrder.items.reduce((sum, item) => {
                     const price = item.selectedSize?.price || item.product?.price || 0;
                     return sum + (price * item.quantity);
                 }, 0);
+                
                 const storeRate = currentOrder.restaurant?.commissionRate || 10;
                 const storeEarnings = Math.round(itemsTotal * (1 - storeRate / 100));
                 const workerEarnings = currentOrder.deliveryFee || 0;
                 const cashToOffice = currentOrder.total || 0;
+
                 if (currentOrder.restaurant?.id) {
                     batch.update(doc(db, "restaurants", currentOrder.restaurant.id), {
                         walletBalance: increment(storeEarnings)
@@ -164,7 +180,9 @@ export const useOrders = (branchId?: string, fetchLimit: number = 200, refreshKe
                 updateData.isBalanceProcessed = true;
                 await batch.commit();
             }
+
             await updateDoc(orderRef, updateData);
+
             if (status === 'cancelled' && currentOrder) {
                 const cancelMsg = `❌ *تم إلغاء الطلب!*
 📌 *رقم القائمة:* #${currentOrder.orderNumber}

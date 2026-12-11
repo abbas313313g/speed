@@ -17,7 +17,10 @@ import Image from 'next/image';
 
 export default function AdminDashboard({ branchId }: { branchId: string }) {
   const { products, approveProduct, isLoading: pLoading } = useProducts(branchId, undefined, 500, undefined, '', true);
-  const { allOrders, isLoading: oLoading } = useOrders(branchId, 500);
+  
+  // وضع الإدارة مفعل هنا لتشغيل المهام التلقائية
+  const { allOrders, isLoading: oLoading } = useOrders(branchId, 500, undefined, true);
+  
   const { restaurants } = useRestaurants(branchId);
   const { branches } = useBranches();
   const { settings } = useAppSettings();
@@ -206,7 +209,6 @@ export default function AdminDashboard({ branchId }: { branchId: string }) {
         )}
       </section>
 
-      {/* حماية ضد الجمود في حال عدم وجود بيانات */}
       {allOrders.length === 0 && !oLoading && (
         <div className="p-20 text-center flex flex-col items-center gap-4 opacity-30">
             <ShoppingBasket className="h-16 w-16" />

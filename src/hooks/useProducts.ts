@@ -52,6 +52,7 @@ export const useProducts = (
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
+    // جلب المتاجر للمقارنة (تتم قراءتها من الكاش المحلي غالباً)
     useEffect(() => {
         const unsub = onSnapshot(collection(db, 'restaurants'), (snap) => {
             setRestaurants(snap.docs.map(d => ({...d.data(), id: d.id}) as Restaurant));
@@ -70,15 +71,12 @@ export const useProducts = (
             const isAOut = (a.stock ?? 0) <= 0 && !a.isUnlimitedStock;
             const isBOut = (b.stock ?? 0) <= 0 && !b.isUnlimitedStock;
 
-            // أولوية 1: المفتوح
             if (isAOpen && !isBOpen) return -1;
             if (!isAOpen && isBOpen) return 1;
 
-            // أولوية 2: المتوفر
             if (!isAOut && isBOut) return -1;
             if (isAOut && !isBOut) return 1;
 
-            // أولوية 3: ترتيب عشوائي يتغير عند كل دخول
             return (a.id > b.id ? 1 : -1) * (shuffleSeed > 0.5 ? 1 : -1);
         });
     }, [rawProducts, restaurants, shuffleSeed]);
@@ -101,18 +99,20 @@ export const useProducts = (
             const ref = collection(db, 'products');
             let q;
 
-            if (debouncedSearch.trim() !== '') {
+            // ترشيد استهلاك الكوتا: لا يتم البحث في السيرفر إلا إذا كان النص أطول من حرفين
+            if (debouncedSearch.trim().length > 2) {
                 q = query(
                     ref, 
                     where("name", ">=", debouncedSearch), 
                     where("name", "<=", debouncedSearch + '\uf8ff'),
-                    limit(50)
+                    limit(40) // تقليل الحد عند البحث لتقليل القراءات
                 );
             } else if (restaurantId && restaurantId !== 'none' && restaurantId !== '') {
                 q = query(ref, where("restaurantId", "==", restaurantId), limit(loadLimit));
             } else if (branchId && branchId !== 'all' && branchId !== 'main') {
                 q = query(ref, where("branchId", "==", branchId), limit(loadLimit));
             } else {
+                // جلب المنتجات العامة بحدود صارمة
                 q = query(ref, limit(loadLimit));
             }
 

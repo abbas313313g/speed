@@ -60,8 +60,8 @@ export default function AdminOrdersPage({ branchId }: { branchId: string }) {
   const { toast } = useToast();
   const [refreshKey, setRefreshKey] = useState(Date.now());
   
-  // استخدام المحرك السريع عالي الأولوية
-  const { allOrders, isLoading: ordersLoading, deleteOrder, updateOrderStatus } = useOrders(branchId, 200, refreshKey);
+  // وضع الإدارة مفعل لضمان تشغيل محرك التعيين
+  const { allOrders, isLoading: ordersLoading, deleteOrder, updateOrderStatus } = useOrders(branchId, 200, refreshKey, true);
   const { deliveryWorkers } = useDeliveryWorkers();
   
   const [viewOrder, setViewOrder] = useState<Order | null>(null);
@@ -259,12 +259,6 @@ export default function AdminOrdersPage({ branchId }: { branchId: string }) {
                     </TableBody>
                 </Table>
             </ScrollArea>
-            {allOrders.length === 0 && !ordersLoading && (
-                <div className="p-20 text-center flex flex-col items-center gap-4 opacity-30">
-                    <ShoppingBasket className="h-16 w-16" />
-                    <p className="font-black">لا توجد طلبات في هذا الفرع حالياً.</p>
-                </div>
-            )}
         </div>
 
         <Dialog open={!!viewOrder} onOpenChange={(v) => !v && setViewOrder(null)}>
@@ -398,9 +392,6 @@ export default function AdminOrdersPage({ branchId }: { branchId: string }) {
                                     </div>
                                 </button>
                             ))}
-                            {deliveryWorkers.filter(w => w.isOnline).length === 0 && (
-                                <div className="text-center py-20 opacity-30 italic font-bold">لا يوجد مناديب متصلين حالياً.</div>
-                            )}
                         </div>
                     </ScrollArea>
                 </div>

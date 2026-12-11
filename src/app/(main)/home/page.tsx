@@ -46,8 +46,10 @@ export default function HomePage() {
   const { banners, isLoading: bannersLoading } = useBanners();
   const { restaurants } = useRestaurants();
   const { categories } = useCategories();
-  const { allOrders } = useOrders();
-  const { products: allProducts } = useProducts(undefined, undefined, 50);
+  
+  // ترشيد استهلاك الكوتا: جلب 50 طلباً فقط بدلاً من 200 للحسابات الإحصائية
+  const { allOrders } = useOrders(undefined, 50);
+  const { products: allProducts } = useProducts(undefined, undefined, 40);
 
   const [selectedAddressId, setSelectedAddressId] = useState<string | null>(null);
   const [isAccountSheetOpen, setIsAccountSheetOpen] = useState(false);
