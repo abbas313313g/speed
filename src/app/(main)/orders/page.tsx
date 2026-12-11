@@ -14,6 +14,18 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { useToast } from '@/hooks/use-toast';
 import { useOrders } from '@/hooks/useOrders';
 import { Separator } from '@/components/ui/separator';
+import { ScrollArea } from '@/components/ui/scroll-area';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 
 export default function OrdersPage() {
     const { toast } = useToast();
@@ -94,7 +106,6 @@ export default function OrdersPage() {
         }
 
         const currentStepIndex = steps.findIndex(s => s.status.includes(order.status));
-        // If status is delivered, index is 4. If preparing, index is 1.
 
         return (
             <div className="space-y-6 py-4">
@@ -213,7 +224,6 @@ export default function OrdersPage() {
 
                             <ScrollArea className="flex-1 p-6">
                                 <div className="space-y-8">
-                                    {/* حالة الطلب بصرياً */}
                                     <div className="space-y-4">
                                         <h3 className="font-black text-slate-800 flex items-center gap-2 justify-end">
                                             مسار التوصيل <Bike className="h-5 w-5 text-primary" />
@@ -223,7 +233,6 @@ export default function OrdersPage() {
                                         </div>
                                     </div>
 
-                                    {/* تفاصيل الوجبات */}
                                     <div className="space-y-4">
                                         <h3 className="font-black text-slate-800 flex items-center gap-2 justify-end">
                                             قائمة الوجبات <ShoppingBag className="h-5 w-5 text-primary" />
@@ -235,13 +244,12 @@ export default function OrdersPage() {
                                                         <p className="font-black text-sm">{item.product.name}</p>
                                                         {item.selectedSize && <Badge variant="secondary" className="text-[8px] font-black h-4 mt-1">{item.selectedSize.name}</Badge>}
                                                     </div>
-                                                    <span className="font-black text-primary px-3 py-1 bg-primary/10 rounded-lg">x{item.quantity}</span>
+                                                    <span className="font-black text-primary px-3 py-1 bg-primary/10 rounded-xl">x{item.quantity}</span>
                                                 </div>
                                             ))}
                                         </div>
                                     </div>
 
-                                    {/* التكاليف */}
                                     <div className="p-6 bg-primary text-white rounded-[2.5rem] shadow-xl space-y-3 relative overflow-hidden">
                                         <div className="absolute left-[-20px] top-[-20px] opacity-10"><Receipt className="h-32 w-32" /></div>
                                         <div className="flex justify-between items-center flex-row-reverse text-xs font-black opacity-80">
@@ -259,7 +267,6 @@ export default function OrdersPage() {
                                         </div>
                                     </div>
 
-                                    {/* عنوان التوصيل */}
                                     <div className="space-y-2">
                                         <h3 className="font-black text-slate-800 flex items-center gap-2 justify-end">
                                             عنوان التوصيل <MapPin className="h-5 w-5 text-primary" />

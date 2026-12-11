@@ -82,6 +82,8 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
     const [walletTransactions, setWalletTransactions] = useState<WalletTransaction[]>([]);
     const [showAddressSheet, setShowAddressSheet] = useState(false);
 
+    const { supportTickets, createSupportTicket: createTicketHook, addMessageToTicket: addMsgHook } = useSupportTickets(undefined, userId || undefined);
+
     const generateWalletId = useCallback(() => {
         const nums = Math.floor(100000 + Math.random() * 900000).toString();
         const letters = String.fromCharCode(65 + Math.floor(Math.random() * 26)) + String.fromCharCode(65 + Math.floor(Math.random() * 26));
@@ -136,8 +138,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             setWalletTransactions(txs.slice(0, 20));
         });
     }, [userId]);
-
-    const { supportTickets, createSupportTicket: createTicketHook, addMessageToTicket: addMsgHook } = useSupportTickets(undefined, userId || undefined);
 
     const toggleDarkMode = useCallback(() => {
         setIsDarkMode(prev => {
@@ -258,7 +258,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
             const q = query(collection(db, "users"), where("shortWalletId", "==", targetWalletId.toUpperCase()), limit(1));
             const snap = await getDocs(q);
             if (snap.empty) {
-                toast({ title: "معرف المحفظة غير موجود", variant: "destructive" });
+                toast({ title: "معرف المحفظة موجود", variant: "destructive" });
                 return false;
             }
 
@@ -383,6 +383,11 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         } catch (e) { return null; }
     }, [userId, user, cart, coupons, restaurants, cartTotal, telegramConfigs, toast, clearCart]);
 
+    const mySupportTickets = useMemo(() => {
+        if (!userId) return [];
+        return supportTickets.filter(t => t.userId === userId).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.timestamp).getTime());
+    }, [userId, supportTickets]);
+
     const value = {
         isLoading: bannersLoading || restaurantsLoading || ordersLoading, 
         isMainDataReady: !bannersLoading && !restaurantsLoading && !ordersLoading, 
@@ -390,8 +395,7 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         addMessageToTicket: addMsgHook, cart, addToCart, removeFromCart, updateCartQuantity, clearCart, cartTotal, userId, user, addresses, 
         addAddress, register, login, guestLogin, logout, isDarkMode, toggleDarkMode, walletBalance, walletTransactions, transferWalletFunds,
         showAddressSheet, setShowAddressSheet, deleteAddress: (id: string) => updateDoc(doc(db, "addresses", id), { userId: 'deleted' }),
-        mySupportTickets: useMemo(() => supportTickets.filter(t => t.userId === userId).sort((a,b) => new Date(b.createdAt).getTime() - new Date(a.timestamp).getTime()), [userId, supportTickets]),
-        activeTab, previousTab, setActiveTab, selectedProductId, setSelectedProductId, selectedRestaurantId, setSelectedRestaurantId
+        mySupportTickets, activeTab, previousTab, setActiveTab, selectedProductId, setSelectedProductId, selectedRestaurantId, setSelectedRestaurantId
     };
 
     return <AppContext.Provider value={value as any}>{children}</AppContext.Provider>;

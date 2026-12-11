@@ -60,7 +60,6 @@ export default function AdminOrdersPage({ branchId }: { branchId: string }) {
   const { toast } = useToast();
   const [refreshKey, setRefreshKey] = useState(Date.now());
   
-  // وضع الإدارة مفعل لضمان تشغيل محرك التعيين
   const { allOrders, isLoading: ordersLoading, deleteOrder, updateOrderStatus } = useOrders(branchId, 200, refreshKey, true);
   const { deliveryWorkers } = useDeliveryWorkers();
   
