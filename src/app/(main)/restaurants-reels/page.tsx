@@ -3,19 +3,22 @@
 
 import { useMemo, useContext, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
-import { ArrowRight, Star, Bike, Navigation2, ShoppingBag, ArrowUp, ChevronLeft, Loader2, ShoppingBasket } from 'lucide-react';
+import { ArrowRight, Star, Bike, Navigation2, ShoppingBag, ArrowUp, ChevronLeft, Loader2, ShoppingBasket, Search, X } from 'lucide-react';
 import { useRestaurants } from '@/hooks/useRestaurants';
 import { useCategories } from '@/hooks/useCategories';
 import { AppContext } from '@/contexts/AppContext';
 import { calculateDistance, calculateDeliveryFee, formatCurrency, cn } from '@/lib/utils';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
 
 export default function RestaurantReelsPage() {
   const context = useContext(AppContext);
   const { restaurants, isLoading } = useRestaurants();
   const { categories } = useCategories();
   const [activeCategoryId, setActiveCategoryId] = useState('all');
+  const [searchTerm, setSearchTerm] = useState('');
+  const [shuffledSeed, setShuffledSeed] = useState(0);
   const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   if (!context) return null;
@@ -23,8 +26,9 @@ export default function RestaurantReelsPage() {
 
   const activeAddress = addresses[0]; 
 
-  // تصفير السكرول عند تغيير القسم أو فتح الصفحة
+  // تصفير السكرول وتحديث البذرة العشوائية
   useEffect(() => {
+    setShuffledSeed(Math.random());
     if (scrollContainerRef.current) {
         scrollContainerRef.current.scrollTop = 0;
     }
@@ -32,10 +36,25 @@ export default function RestaurantReelsPage() {
 
   const displayList = useMemo(() => {
     let list = [...restaurants];
+    
+    // 1. فلترة حسب القسم
     if (activeCategoryId !== 'all') {
         list = list.filter(r => r.categoryId === activeCategoryId);
     }
+
+    // 2. فلترة حسب البحث
+    if (searchTerm.trim() !== '') {
+        list = list.filter(r => r.name.toLowerCase().includes(searchTerm.toLowerCase()));
+    }
     
+    // 3. الترتيب الذكي: المفتوح أولاً + عشوائي
+    list = list.sort((a, b) => {
+        if (a.isStoreOpen && !b.isStoreOpen) return -1;
+        if (!a.isStoreOpen && b.isStoreOpen) return 1;
+        // ترتيب عشوائي ثابت خلال الجلسة الواحدة
+        return (a.id > b.id ? 1 : -1) * (shuffledSeed > 0.5 ? 1 : -1);
+    });
+
     const enrichedList = list.map(r => {
       let distance = 0;
       let fee = 1000;
@@ -46,12 +65,12 @@ export default function RestaurantReelsPage() {
       return { ...r, distance, fee };
     });
 
-    // جعل القائمة لانهائية عبر تكرارها
-    if (enrichedList.length > 0) {
-        return [...enrichedList, ...enrichedList, ...enrichedList, ...enrichedList];
+    // جعل القائمة لانهائية عبر تكرارها (فقط إذا لم يكن هناك بحث لضمان جودة البحث)
+    if (enrichedList.length > 0 && searchTerm === '') {
+        return [...enrichedList, ...enrichedList, ...enrichedList];
     }
     return enrichedList;
-  }, [restaurants, activeAddress, activeCategoryId]);
+  }, [restaurants, activeAddress, activeCategoryId, searchTerm, shuffledSeed]);
 
   const handleStoreClick = (id: string) => {
     setSelectedRestaurantId(id);
@@ -62,24 +81,39 @@ export default function RestaurantReelsPage() {
 
   return (
     <div className="h-[100dvh] w-full bg-background text-right relative overflow-hidden flex flex-col">
-      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex flex-col gap-6 bg-gradient-to-b from-background/90 via-background/40 to-transparent">
+      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex flex-col gap-4 bg-gradient-to-b from-background/95 via-background/60 to-transparent">
           <div className="flex justify-between items-center flex-row-reverse">
               <div className="flex items-center gap-3">
                   <div className="text-right">
                     <h1 className="text-xl font-black text-foreground italic leading-none">متاجر سبيد</h1>
-                    <p className="text-[9px] font-black text-primary uppercase tracking-widest mt-1">استكشف الوجبات بأسلوب الريلز</p>
+                    <p className="text-[9px] font-black text-primary uppercase tracking-widest mt-1">استكشف وجباتك المفضلة</p>
                   </div>
-                  <div className="p-3 bg-primary rounded-2xl shadow-xl shadow-primary/20"><ShoppingBag className="h-6 w-6 text-white"/></div>
+                  <div className="p-3 bg-primary rounded-2xl shadow-xl"><ShoppingBag className="h-6 w-6 text-white"/></div>
               </div>
               <button onClick={() => setActiveTab(0)} className="p-3 bg-card/10 backdrop-blur-md rounded-2xl text-foreground active:scale-75 transition-all">
                   <ArrowRight className="h-6 w-6"/>
               </button>
           </div>
 
+          <div className="relative group">
+              <Search className="absolute right-4 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground opacity-40 group-focus-within:text-primary transition-colors" />
+              <Input 
+                placeholder="ابحث عن متجر محدد..." 
+                value={searchTerm}
+                onChange={(e) => setSearchTerm(e.target.value)}
+                className="h-14 rounded-2xl pr-12 bg-white/60 dark:bg-slate-900/60 backdrop-blur-md border-2 border-white/20 dark:border-slate-800/40 font-bold shadow-xl"
+              />
+              {searchTerm && (
+                  <button onClick={() => setSearchTerm('')} className="absolute left-4 top-1/2 -translate-y-1/2 p-1 bg-muted rounded-full">
+                      <X className="h-3 w-3" />
+                  </button>
+              )}
+          </div>
+
           <div className="flex gap-3 overflow-x-auto scrollbar-hide pb-2 px-1">
               <button 
                 onClick={() => setActiveCategoryId('all')}
-                className={cn("h-10 px-6 rounded-full font-black text-xs transition-all border-2", activeCategoryId === 'all' ? "bg-primary border-primary text-white" : "bg-card/30 border-slate-200 dark:border-slate-800 text-foreground")}
+                className={cn("h-10 px-6 rounded-full font-black text-xs transition-all border-2 shrink-0", activeCategoryId === 'all' ? "bg-primary border-primary text-white" : "bg-card/40 backdrop-blur-sm border-white/20 text-foreground")}
               >
                   الكل
               </button>
@@ -88,8 +122,8 @@ export default function RestaurantReelsPage() {
                     key={cat.id}
                     onClick={() => setActiveCategoryId(cat.id)}
                     className={cn(
-                        "h-10 px-5 rounded-full font-black text-xs transition-all flex items-center gap-2 border-2", 
-                        activeCategoryId === cat.id ? "bg-primary border-primary text-white" : "bg-card/30 border-slate-200 dark:border-slate-800 text-foreground"
+                        "h-10 px-5 rounded-full font-black text-xs transition-all flex items-center gap-2 border-2 shrink-0", 
+                        activeCategoryId === cat.id ? "bg-primary border-primary text-white" : "bg-card/40 backdrop-blur-sm border-white/20 text-foreground"
                     )}
                   >
                       <div className="relative h-6 w-6 overflow-hidden rounded-md">
@@ -190,15 +224,17 @@ export default function RestaurantReelsPage() {
                   <div className="p-10 bg-card rounded-full border-2 border-dashed">
                       <ShoppingBasket className="h-20 w-20" />
                   </div>
-                  <p className="font-black text-xl">لا توجد متاجر في هذا القسم</p>
+                  <p className="font-black text-xl">لم نجد متاجر تطابق بحثك</p>
               </div>
           )}
       </div>
 
-      <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 opacity-40 animate-bounce pointer-events-none">
-          <span className="text-[9px] font-black text-foreground uppercase tracking-[0.3em]">اسحب للأعلى</span>
-          <ArrowUp className="h-4 w-4 text-foreground" />
-      </div>
+      {searchTerm === '' && (
+          <div className="absolute bottom-10 left-1/2 -translate-x-1/2 z-30 flex flex-col items-center gap-1 opacity-40 animate-bounce pointer-events-none">
+              <span className="text-[9px] font-black text-foreground uppercase tracking-[0.3em]">اسحب للأعلى</span>
+              <ArrowUp className="h-4 w-4 text-foreground" />
+          </div>
+      )}
     </div>
   );
 }

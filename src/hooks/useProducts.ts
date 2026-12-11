@@ -37,7 +37,12 @@ export const useProducts = (
     const [restaurants, setRestaurants] = useState<Restaurant[]>([]);
     const [isLoading, setIsLoading] = useState(true);
     const [hasMore, setHasMore] = useState(true);
+    const [shuffleSeed, setShuffleSeed] = useState(0);
     const { toast } = useToast();
+
+    useEffect(() => {
+        setShuffleSeed(Math.random());
+    }, [searchTerm, restaurantId]);
 
     const [debouncedSearch, setDebouncedSearch] = useState(searchTerm);
     useEffect(() => {
@@ -65,12 +70,18 @@ export const useProducts = (
             const isAOut = (a.stock ?? 0) <= 0 && !a.isUnlimitedStock;
             const isBOut = (b.stock ?? 0) <= 0 && !b.isUnlimitedStock;
 
-            const scoreA = (!isAOpen ? 2 : 0) + (isAOut ? 1 : 0);
-            const scoreB = (!isBOpen ? 2 : 0) + (isBOut ? 1 : 0);
+            // أولوية 1: المفتوح
+            if (isAOpen && !isBOpen) return -1;
+            if (!isAOpen && isBOpen) return 1;
 
-            return scoreA - scoreB;
+            // أولوية 2: المتوفر
+            if (!isAOut && isBOut) return -1;
+            if (isAOut && !isBOut) return 1;
+
+            // أولوية 3: ترتيب عشوائي يتغير عند كل دخول
+            return (a.id > b.id ? 1 : -1) * (shuffleSeed > 0.5 ? 1 : -1);
         });
-    }, [rawProducts, restaurants]);
+    }, [rawProducts, restaurants, shuffleSeed]);
 
     useEffect(() => {
         setIsLoading(true);
@@ -91,7 +102,6 @@ export const useProducts = (
             let q;
 
             if (debouncedSearch.trim() !== '') {
-                // البحث السحابي المباشر (Haqiqi Server Search)
                 q = query(
                     ref, 
                     where("name", ">=", debouncedSearch), 
