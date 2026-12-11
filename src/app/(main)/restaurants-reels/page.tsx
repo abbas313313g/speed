@@ -1,7 +1,7 @@
 
 "use client";
 
-import { useMemo, useContext, useState } from 'react';
+import { useMemo, useContext, useState, useEffect, useRef } from 'react';
 import Image from 'next/image';
 import { ArrowRight, Star, Bike, Navigation2, ShoppingBag, ArrowUp, ChevronLeft, Loader2, ShoppingBasket } from 'lucide-react';
 import { useRestaurants } from '@/hooks/useRestaurants';
@@ -16,19 +16,27 @@ export default function RestaurantReelsPage() {
   const { restaurants, isLoading } = useRestaurants();
   const { categories } = useCategories();
   const [activeCategoryId, setActiveCategoryId] = useState('all');
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
   
   if (!context) return null;
   const { addresses, setActiveTab, setSelectedRestaurantId } = context;
 
   const activeAddress = addresses[0]; 
 
-  const restaurantData = useMemo(() => {
-    let list = restaurants;
+  // تصفير السكرول عند تغيير القسم أو فتح الصفحة
+  useEffect(() => {
+    if (scrollContainerRef.current) {
+        scrollContainerRef.current.scrollTop = 0;
+    }
+  }, [activeCategoryId]);
+
+  const displayList = useMemo(() => {
+    let list = [...restaurants];
     if (activeCategoryId !== 'all') {
         list = list.filter(r => r.categoryId === activeCategoryId);
     }
     
-    return list.map(r => {
+    const enrichedList = list.map(r => {
       let distance = 0;
       let fee = 1000;
       if (activeAddress && activeAddress.latitude && r.latitude) {
@@ -37,9 +45,13 @@ export default function RestaurantReelsPage() {
       }
       return { ...r, distance, fee };
     });
-  }, [restaurants, activeAddress, activeCategoryId]);
 
-  const displayList = restaurantData;
+    // جعل القائمة لانهائية عبر تكرارها
+    if (enrichedList.length > 0) {
+        return [...enrichedList, ...enrichedList, ...enrichedList, ...enrichedList];
+    }
+    return enrichedList;
+  }, [restaurants, activeAddress, activeCategoryId]);
 
   const handleStoreClick = (id: string) => {
     setSelectedRestaurantId(id);
@@ -93,10 +105,12 @@ export default function RestaurantReelsPage() {
           </div>
       </header>
 
-      <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch h-full">
+      <div 
+        ref={scrollContainerRef}
+        className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch h-full"
+      >
           {displayList.length > 0 ? displayList.map((store, index) => {
               const category = categories.find(c => c.id === store.categoryId);
-              // استخدام صورة البديل المخصصة للقسم في حال فشل المتجر
               const fallback = category?.fallbackImage || 'https://picsum.photos/seed/speed/800/1200';
               
               return (
