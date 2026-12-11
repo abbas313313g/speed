@@ -110,8 +110,7 @@ function ProductCardComponent({ product }: ProductCardProps) {
   }, [finalPrices, hasSizes]);
 
   const category = categories.find(c => c.id === product.categoryId);
-  const isPharmacy = category?.name.includes('صيدلية');
-  const fallback = isPharmacy ? 'https://picsum.photos/seed/pill/600/600' : 'https://picsum.photos/seed/fooditem/600/600';
+  const fallback = category?.image || 'https://picsum.photos/seed/fooditem/600/600';
   const imageSrc = product.image && product.image.length > 20 ? product.image : fallback;
 
   return (

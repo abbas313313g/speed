@@ -33,8 +33,8 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
     }
   };
 
-  const isPharmacy = categories.find(c => c.id === restaurant.categoryId)?.name.includes('صيدلية');
-  const fallback = isPharmacy ? 'https://picsum.photos/seed/pharm/400/300' : 'https://picsum.photos/seed/food/400/300';
+  const category = categories.find(c => c.id === restaurant.categoryId);
+  const fallback = category?.image || 'https://picsum.photos/seed/store/400/300';
   const imageSrc = restaurant.image && restaurant.image.length > 20 ? restaurant.image : fallback;
 
   return (

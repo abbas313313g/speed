@@ -1,25 +1,30 @@
 
 "use client";
 
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { useRestaurants } from '@/hooks/useRestaurants';
 import { useBanners } from '@/hooks/useBanners';
 import { useAppSettings } from '@/hooks/useAppSettings';
-import { Card, CardHeader, CardTitle, CardContent } from '@/components/ui/card';
+import { useCategories } from '@/hooks/useCategories';
+import { Card, CardHeader, CardTitle, CardContent, CardDescription } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
-import { CheckCircle2, Store, Image as ImageIcon, Save, Loader2 } from 'lucide-react';
+import { CheckCircle2, Store, Image as ImageIcon, Save, Loader2, Upload, Sparkles, ShoppingBasket } from 'lucide-react';
 import { useToast } from '@/hooks/use-toast';
 import Image from 'next/image';
-import { cn } from '@/lib/utils';
+import { cn, compressImage } from '@/lib/utils';
+import { Separator } from '@/components/ui/separator';
 
 export default function HomeSettingsPage() {
   const { restaurants } = useRestaurants();
   const { banners } = useBanners();
+  const { categories, updateCategory } = useCategories();
   const { settings, setSettings, isSaving } = useAppSettings();
   const { toast } = useToast();
 
   const [selectedStores, setSelectedStores] = useState<string[]>([]);
   const [selectedBanners, setSelectedBanners] = useState<string[]>([]);
+  const [isCompressing, setIsCompressing] = useState<string | null>(null);
+  const fileRefs = useRef<{ [key: string]: HTMLInputElement | null }>({});
 
   useEffect(() => {
     if (settings) {
@@ -56,18 +61,80 @@ export default function HomeSettingsPage() {
       toast({ title: "تم تحديث واجهة التطبيق فوراً ✅" });
   };
 
+  const handleFallbackUpload = async (catId: string, e: React.ChangeEvent<HTMLInputElement>) => {
+      const file = e.target.files?.[0];
+      if (file) {
+          setIsCompressing(catId);
+          const reader = new FileReader();
+          reader.onloadend = async () => {
+              const compressed = await compressImage(reader.result as string, 800, 0.6);
+              await updateCategory({ id: catId, image: compressed });
+              setIsCompressing(null);
+              toast({ title: `تم تحديث صورة البديل لقسم ${categories.find(c => c.id === catId)?.name} ✅` });
+          };
+          reader.readAsDataURL(file);
+      }
+  };
+
   return (
-    <div className="space-y-8 animate-in fade-in duration-500 text-right">
-      <header className="flex justify-between items-start">
+    <div className="space-y-10 animate-in fade-in duration-500 text-right pb-40">
+      <header className="flex justify-between items-start sticky top-0 bg-background/90 backdrop-blur-md z-30 py-4 border-b">
         <div>
           <h1 className="text-4xl font-black text-primary italic">تخصيص الواجهة</h1>
-          <p className="text-muted-foreground font-bold mt-1">اختر المحتوى الذي سيظهر للزبائن في الصفحة الرئيسية.</p>
+          <p className="text-muted-foreground font-bold mt-1">تحكم في الصور البديلة، المتاجر المفضلة، والإعلانات.</p>
         </div>
         <Button onClick={handleSaveSettings} disabled={isSaving} className="h-14 rounded-2xl font-black gap-2 shadow-xl px-8">
             {isSaving ? <Loader2 className="animate-spin h-5 w-5"/> : <Save className="h-5 w-5" />}
             حفظ التغييرات الآن
         </Button>
       </header>
+
+      <section className="space-y-6">
+          <div className="flex items-center gap-3 justify-end px-1">
+              <div className="text-right">
+                <h2 className="text-2xl font-black text-slate-800">صور البدائل الذكية (Smart Fallbacks)</h2>
+                <p className="text-xs font-bold text-muted-foreground">هذه الصور ستظهر تلقائياً لأي متجر أو منتج مفقود الصورة في هذا القسم.</p>
+              </div>
+              <Sparkles className="text-primary h-8 w-8 animate-pulse"/>
+          </div>
+          
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+              {categories.map((cat) => (
+                  <Card key={cat.id} className="rounded-[2.2rem] border-none shadow-xl bg-white overflow-hidden p-4 group hover:shadow-2xl transition-all">
+                      <div className="flex flex-col gap-4">
+                          <div className="relative aspect-video rounded-[1.5rem] overflow-hidden bg-muted/20 border-2 border-dashed border-primary/10">
+                              {cat.image ? (
+                                  <Image src={cat.image} fill className="object-cover group-hover:scale-105 transition-transform duration-700" alt="" unoptimized={true} />
+                              ) : (
+                                  <div className="flex h-full w-full items-center justify-center"><ShoppingBasket className="h-12 w-12 text-slate-200" /></div>
+                              )}
+                              {isCompressing === cat.id && <div className="absolute inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-white"/></div>}
+                          </div>
+                          <div className="flex justify-between items-center flex-row-reverse px-2">
+                              <h3 className="font-black text-lg text-slate-800">{cat.name}</h3>
+                              <Button 
+                                variant="outline" 
+                                size="sm" 
+                                className="rounded-xl font-bold gap-2 border-primary/20 text-primary"
+                                onClick={() => fileRefs.current[cat.id]?.click()}
+                              >
+                                  <Upload className="h-4 w-4"/> تحديد صورة
+                              </Button>
+                              <input 
+                                type="file" 
+                                ref={el => fileRefs.current[cat.id] = el}
+                                className="hidden" 
+                                accept="image/*" 
+                                onChange={(e) => handleFallbackUpload(cat.id, e)} 
+                              />
+                          </div>
+                      </div>
+                  </Card>
+              ))}
+          </div>
+      </section>
+
+      <Separator className="opacity-10" />
 
       <div className="grid md:grid-cols-2 gap-8">
           <section className="space-y-4">

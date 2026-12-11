@@ -203,7 +203,7 @@ export default function HomePage() {
                 <CarouselContent>
                     {banners.map((banner, index) => (
                         <CarouselItem key={banner.id} className="basis-full px-1">
-                            <div className="relative aspect-[21/10] w-full overflow-hidden rounded-[2.8rem] shadow-2xl border-4 border-white dark:border-slate-800">
+                            <div className="relative aspect-[21/10] w-full overflow-hidden rounded-[2.8rem] shadow-[0_20px_50px_rgba(0,0,0,0.15)] border-2 border-white dark:border-slate-800 transition-all">
                                 <Image src={banner.image} fill alt="" className="object-cover" unoptimized={true} priority={index === 0} onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     target.src = 'https://picsum.photos/seed/banner/800/400';
@@ -220,7 +220,6 @@ export default function HomePage() {
             <div className="flex items-center justify-between mb-5 px-4 flex-row-reverse">
                 <h2 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">التصنيفات</h2>
             </div>
-            {/* شبكة ثابتة تملأ عرض الشاشة بالكامل بدون فراغات جانبية */}
             <div className="grid grid-cols-3 gap-0 w-full">
                 {categories.map((category) => {
                     return (
@@ -249,8 +248,8 @@ export default function HomePage() {
             
             <div className="grid grid-cols-2 gap-4">
                 {homeStores.map((store) => {
-                    const isPharmacy = categories.find(c => c.id === store.categoryId)?.name.includes('صيدلية');
-                    const fallback = isPharmacy ? 'https://picsum.photos/seed/pharma/400/400' : 'https://picsum.photos/seed/food/400/400';
+                    const category = categories.find(c => c.id === store.categoryId);
+                    const fallback = category?.image || 'https://picsum.photos/seed/store/400/400';
                     return (
                     <div 
                         key={store.id} 
