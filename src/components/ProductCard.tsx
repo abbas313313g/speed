@@ -3,9 +3,8 @@
 
 import React, { useMemo, useContext } from "react";
 import Image from "next/image";
-import { PlusCircle, ListChecks, Store, Sparkles, ShoppingBasket } from "lucide-react";
+import { PlusCircle, ListChecks, Store, Sparkles } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
-import { Button } from "@/components/ui/button";
 import { formatCurrency, cn } from "@/lib/utils";
 import type { Product } from "@/lib/types";
 import { useToast } from "@/hooks/use-toast";
@@ -110,7 +109,6 @@ function ProductCardComponent({ product }: ProductCardProps) {
       return data.display < data.original;
   }, [finalPrices, hasSizes]);
 
-  // نظام الصور البديلة حسب القسم (صيدلية أو مطعم)
   const category = categories.find(c => c.id === product.categoryId);
   const isPharmacy = category?.name.includes('صيدلية');
   const fallback = isPharmacy ? 'https://picsum.photos/seed/pill/600/600' : 'https://picsum.photos/seed/fooditem/600/600';

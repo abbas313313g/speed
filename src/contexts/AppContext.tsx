@@ -97,13 +97,13 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
                     const unsub = onSnapshot(doc(db, "users", id), (docSnap) => {
                         if (docSnap.exists()) {
                             const data = docSnap.data();
-                            // التأكد من وجود الـ Wallet ID وتوليده إذا كان مفقوداً (حل مشكلة ---)
                             if (!data.shortWalletId) {
-                                const walletId = generateWalletId();
-                                updateDoc(doc(db, "users", id), { shortWalletId: walletId });
-                                data.shortWalletId = walletId;
+                                const newWid = generateWalletId();
+                                updateDoc(doc(db, "users", id), { shortWalletId: newWid }).catch(() => {});
+                                setUser({ id, ...data, shortWalletId: newWid } as User);
+                            } else {
+                                setUser({ id, ...data } as User);
                             }
-                            setUser({ id, ...data } as User);
                         }
                     });
                     return () => unsub();
@@ -132,7 +132,6 @@ export const AppProvider = ({ children }: { children: React.ReactNode }) => {
         const q = query(collection(db, "walletTransactions"), where("userId", "==", userId), limit(50));
         return onSnapshot(q, (snapshot) => {
             const txs = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as WalletTransaction[];
-            // ترتيب العمليات برمجياً لتجنب خطأ الـ Index في البداية
             txs.sort((a, b) => new Date(b.timestamp).getTime() - new Date(a.timestamp).getTime());
             setWalletTransactions(txs.slice(0, 20));
         });

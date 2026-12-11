@@ -23,47 +23,66 @@ export const useCategories = () => {
             },
             (error) => {
                 console.error("Error fetching categories:", error);
-                toast({ title: "Failed to fetch categories", variant: "destructive" });
                 setIsLoading(false);
             }
         );
         return () => unsub();
-    }, [toast]);
+    }, []);
 
     const categories = useMemo(() => {
         const iconMap = initialCategories.reduce((acc, cat) => {
-            acc[cat.iconName] = cat.icon;
+            acc[cat.iconName || 'ShoppingBasket'] = cat.icon || ShoppingBasket;
             return acc;
         }, {} as {[key: string]: React.ComponentType<{ className?: string }>});
+        
         return categoriesData.map(cat => ({
             ...cat,
-            icon: iconMap[cat.iconName] || ShoppingBasket
+            icon: iconMap[cat.iconName || 'ShoppingBasket'] || ShoppingBasket
         }));
     }, [categoriesData]);
 
-    const addCategory = useCallback(async (categoryData: Omit<Category, 'id' | 'icon'>) => {
+    const addCategory = useCallback(async (categoryData: any) => {
         try {
-            await addDoc(collection(db, "categories"), categoryData);
+            // تنظيف البيانات لضمان عدم إرسال مكونات برمجية (React Components) لفايرستور
+            const serializableData = {
+                name: categoryData.name,
+                image: categoryData.image || '',
+                iconName: categoryData.iconName || 'ShoppingBasket'
+            };
+            await addDoc(collection(db, "categories"), serializableData);
             toast({ title: "تمت إضافة القسم بنجاح" });
-        } catch (error) { toast({ title: "فشل إضافة القسم", variant: "destructive" }); }
+        } catch (error) { 
+            toast({ title: "فشل إضافة القسم", variant: "destructive" }); 
+        }
     }, [toast]);
 
-    const updateCategory = useCallback(async (category: Omit<Category, 'icon' | 'id'> & {id: string}) => {
+    const updateCategory = useCallback(async (category: any) => {
         try {
-            const { id, ...categoryData } = category;
-            await updateDoc(doc(db, "categories", id), categoryData);
+            const { id, name, image, iconName } = category;
+            if (!id) return;
+
+            // استخلاص البيانات القابلة للحفظ فقط وتجاهل الـ icon (المكون البرمجي)
+            const serializableData: any = {};
+            if (name !== undefined) serializableData.name = name;
+            if (image !== undefined) serializableData.image = image;
+            if (iconName !== undefined) serializableData.iconName = iconName;
+
+            await updateDoc(doc(db, "categories", id), serializableData);
             toast({ title: "تم تحديث القسم بنجاح" });
-        } catch (error) { toast({ title: "فشل تحديث القسم", variant: "destructive" }); }
+        } catch (error) { 
+            console.error("Firestore Update Error:", error);
+            toast({ title: "فشل تحديث القسم", variant: "destructive" }); 
+        }
     }, [toast]);
 
     const deleteCategory = useCallback(async (categoryId: string) => {
         try {
             await deleteDoc(doc(db, "categories", categoryId));
             toast({ title: "تم حذف القسم بنجاح" });
-        } catch (error) { toast({ title: "فشل حذف القسم", variant: "destructive" }); }
+        } catch (error) { 
+            toast({ title: "فشل حذف القسم", variant: "destructive" }); 
+        }
     }, [toast]);
 
     return { categories, isLoading, addCategory, updateCategory, deleteCategory };
 };
-
-    

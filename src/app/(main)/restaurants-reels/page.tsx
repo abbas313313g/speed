@@ -39,7 +39,6 @@ export default function RestaurantReelsPage() {
     });
   }, [restaurants, activeAddress, activeCategoryId]);
 
-  // تم حذف نظام loopedRestaurants الثقيل لحل مشكلة كراش الأيفون
   const displayList = restaurantData;
 
   const handleStoreClick = (id: string) => {
@@ -94,10 +93,8 @@ export default function RestaurantReelsPage() {
           </div>
       </header>
 
-      {/* iPhone Optimization: Simplified container and removed redundant memos */}
       <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch h-full">
           {displayList.length > 0 ? displayList.map((store, index) => {
-              // نظام الصور البديلة حسب القسم
               const isPharmacy = categories.find(c => c.id === store.categoryId)?.name.includes('صيدلية');
               const fallback = isPharmacy ? 'https://picsum.photos/seed/pharmacy/800/1200' : 'https://picsum.photos/seed/food/800/1200';
               
@@ -114,6 +111,7 @@ export default function RestaurantReelsPage() {
                         className="object-cover" 
                         unoptimized={true} 
                         priority={index < 2}
+                        loading={index < 2 ? "eager" : "lazy"}
                         onError={(e) => {
                             const target = e.target as HTMLImageElement;
                             target.src = fallback;

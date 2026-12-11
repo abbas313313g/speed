@@ -220,21 +220,22 @@ export default function HomePage() {
             <div className="flex items-center justify-between mb-5 px-4 flex-row-reverse">
                 <h2 className="text-2xl font-black text-slate-800 dark:text-white tracking-tight">التصنيفات</h2>
             </div>
-            <div className="grid grid-cols-3 gap-0 px-0">
+            {/* شبكة ثابتة تملأ عرض الشاشة بالكامل بدون فراغات جانبية */}
+            <div className="grid grid-cols-3 gap-0 w-full">
                 {categories.map((category) => {
                     return (
-                        <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-2 group w-full p-2">
-                            <div className="aspect-square w-full rounded-[2.2rem] flex items-center justify-center shadow-[4px_4px_10px_rgba(0,0,0,0.1),-2px_-2px_10px_rgba(255,255,255,0.8)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 group-active:shadow-inner transition-all relative overflow-hidden">
-                                <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent opacity-50" />
+                        <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-1 group w-full p-1.5">
+                            <div className="aspect-square w-full rounded-[1.8rem] flex items-center justify-center shadow-[2px_4px_12px_rgba(0,0,0,0.08)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 transition-all relative overflow-hidden">
+                                <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-50" />
                                 {category.image ? (
-                                    <div className="relative w-full h-full p-4">
+                                    <div className="relative w-full h-full p-2.5">
                                          <Image src={category.image} fill className="object-contain relative z-10 drop-shadow-md" alt="" unoptimized={true} />
                                     </div>
                                 ) : (
-                                    <ShoppingBasket className="h-10 w-10 relative z-10 drop-shadow-md" />
+                                    <ShoppingBasket className="h-8 w-8 relative z-10 drop-shadow-md" />
                                 )}
                             </div>
-                            <span className="text-[11px] font-black text-slate-600 dark:text-slate-400">{category.name}</span>
+                            <span className="text-[10px] font-black text-slate-600 dark:text-slate-400 mt-0.5">{category.name}</span>
                         </button>
                     )
                 })}
