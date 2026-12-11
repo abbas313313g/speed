@@ -39,11 +39,8 @@ export default function RestaurantReelsPage() {
     });
   }, [restaurants, activeAddress, activeCategoryId]);
 
-  const loopedRestaurants = useMemo(() => {
-      if (restaurantData.length === 0) return [];
-      // تكرار المصفوفة لضمان تجربة لا تنتهي
-      return [...restaurantData, ...restaurantData, ...restaurantData];
-  }, [restaurantData]);
+  // تم حذف نظام loopedRestaurants الثقيل لحل مشكلة كراش الأيفون
+  const displayList = restaurantData;
 
   const handleStoreClick = (id: string) => {
     setSelectedRestaurantId(id);
@@ -84,8 +81,12 @@ export default function RestaurantReelsPage() {
                         activeCategoryId === cat.id ? "bg-primary border-primary text-white" : "bg-card/30 border-slate-200 dark:border-slate-800 text-foreground"
                     )}
                   >
-                      <div className="p-1.5 bg-slate-100 dark:bg-slate-800 rounded-lg shadow-inner">
-                         {cat.icon ? <cat.icon className="h-3.5 w-3.5" /> : <ShoppingBasket className="h-3.5 w-3.5"/>}
+                      <div className="relative h-6 w-6 overflow-hidden rounded-md">
+                         {cat.image ? (
+                             <Image src={cat.image} fill className="object-cover" alt="" unoptimized={true} />
+                         ) : (
+                             <ShoppingBasket className="h-full w-full opacity-30" />
+                         )}
                       </div>
                       {cat.name}
                   </button>
@@ -93,22 +94,30 @@ export default function RestaurantReelsPage() {
           </div>
       </header>
 
-      {/* iPhone Fix: Container optimized for Safari Rendering */}
-      <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch will-change-scroll">
-          {loopedRestaurants.length > 0 ? loopedRestaurants.map((store, index) => (
+      {/* iPhone Optimization: Simplified container and removed redundant memos */}
+      <div className="flex-1 w-full overflow-y-scroll snap-y snap-mandatory scrollbar-hide -webkit-overflow-scrolling-touch h-full">
+          {displayList.length > 0 ? displayList.map((store, index) => {
+              // نظام الصور البديلة حسب القسم
+              const isPharmacy = categories.find(c => c.id === store.categoryId)?.name.includes('صيدلية');
+              const fallback = isPharmacy ? 'https://picsum.photos/seed/pharmacy/800/1200' : 'https://picsum.photos/seed/food/800/1200';
+              
+              return (
               <div 
                 key={`${store.id}-${index}`}
                 className="h-[100dvh] w-full snap-start relative flex flex-col justify-end p-6 pb-32 overflow-hidden"
               >
-                  <div className="absolute inset-0 z-0">
+                  <div className="absolute inset-0 z-0 bg-muted">
                       <Image 
-                        src={store.image && store.image.length > 20 ? store.image : 'https://picsum.photos/seed/speed/800/1200'} 
+                        src={store.image && store.image.length > 20 ? store.image : fallback} 
                         fill 
                         alt={store.name} 
                         className="object-cover" 
                         unoptimized={true} 
-                        priority={index < 3}
-                        onError={(e) => (e.currentTarget.src = 'https://picsum.photos/seed/error/800/1200')}
+                        priority={index < 2}
+                        onError={(e) => {
+                            const target = e.target as HTMLImageElement;
+                            target.src = fallback;
+                        }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/10" />
                   </div>
@@ -161,7 +170,7 @@ export default function RestaurantReelsPage() {
                       </div>
                   )}
               </div>
-          )) : (
+          )}) : (
               <div className="h-full w-full flex flex-col items-center justify-center text-muted-foreground gap-4">
                   <div className="p-10 bg-card rounded-full border-2 border-dashed">
                       <ShoppingBasket className="h-20 w-20" />

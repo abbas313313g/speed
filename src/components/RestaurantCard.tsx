@@ -7,6 +7,7 @@ import { Card, CardTitle } from "@/components/ui/card";
 import type { Restaurant } from "@/lib/types";
 import { Badge } from "./ui/badge";
 import { AppContext } from "@/contexts/AppContext";
+import { useCategories } from "@/hooks/useCategories";
 import { cn } from "@/lib/utils";
 import { Sparkles } from "lucide-react";
 
@@ -19,6 +20,7 @@ interface RestaurantCardProps {
 
 function RestaurantCardComponent({ restaurant, large = false, compact = false, priority = false }: RestaurantCardProps) {
   const context = useContext(AppContext);
+  const { categories } = useCategories();
 
   const hasDiscounts = useMemo(() => {
       return (restaurant.discountPercentage && restaurant.discountPercentage > 0);
@@ -31,7 +33,9 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
     }
   };
 
-  const imageSrc = restaurant.image && restaurant.image.length > 20 ? restaurant.image : 'https://placehold.co/400x300/00b358/white?text=SPEED+SHOP';
+  const isPharmacy = categories.find(c => c.id === restaurant.categoryId)?.name.includes('صيدلية');
+  const fallback = isPharmacy ? 'https://picsum.photos/seed/pharm/400/300' : 'https://picsum.photos/seed/food/400/300';
+  const imageSrc = restaurant.image && restaurant.image.length > 20 ? restaurant.image : fallback;
 
   return (
     <div 
@@ -57,6 +61,10 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
                   unoptimized={true}
                   priority={priority}
                   loading={priority ? "eager" : "lazy"}
+                  onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.src = fallback;
+                  }}
               />
               
               {hasDiscounts && (

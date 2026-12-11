@@ -3,7 +3,7 @@
 
 import React, { useMemo, useContext } from "react";
 import Image from "next/image";
-import { PlusCircle, ListChecks, Store, Sparkles } from "lucide-react";
+import { PlusCircle, ListChecks, Store, Sparkles, ShoppingBasket } from "lucide-react";
 import { Card, CardContent } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { formatCurrency, cn } from "@/lib/utils";
@@ -12,6 +12,7 @@ import { useToast } from "@/hooks/use-toast";
 import { Badge } from "@/components/ui/badge";
 import { useCart } from "@/hooks/useCart";
 import { useRestaurants } from "@/hooks/useRestaurants";
+import { useCategories } from "@/hooks/useCategories";
 import { AppContext } from "@/contexts/AppContext";
 
 interface ProductCardProps {
@@ -22,6 +23,7 @@ function ProductCardComponent({ product }: ProductCardProps) {
   const { toast } = useToast();
   const { addToCart } = useCart();
   const { restaurants } = useRestaurants();
+  const { categories } = useCategories();
   const context = useContext(AppContext);
   
   const restaurant = useMemo(() => restaurants.find(r => r.id === product.restaurantId), [product, restaurants]);
@@ -108,7 +110,11 @@ function ProductCardComponent({ product }: ProductCardProps) {
       return data.display < data.original;
   }, [finalPrices, hasSizes]);
 
-  const imageSrc = product.image && product.image.length > 20 ? product.image : 'https://placehold.co/600x600/00b358/white?text=SPEED+SHOP';
+  // نظام الصور البديلة حسب القسم (صيدلية أو مطعم)
+  const category = categories.find(c => c.id === product.categoryId);
+  const isPharmacy = category?.name.includes('صيدلية');
+  const fallback = isPharmacy ? 'https://picsum.photos/seed/pill/600/600' : 'https://picsum.photos/seed/fooditem/600/600';
+  const imageSrc = product.image && product.image.length > 20 ? product.image : fallback;
 
   return (
     <div 
@@ -128,6 +134,10 @@ function ProductCardComponent({ product }: ProductCardProps) {
               fill
               className="object-cover group-hover:scale-110 transition-transform duration-1000"
               unoptimized={true}
+              onError={(e) => {
+                  const target = e.target as HTMLImageElement;
+                  target.src = fallback;
+              }}
             />
             
             {hasAnyDiscount && !hasSizes && (

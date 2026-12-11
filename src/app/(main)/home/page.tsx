@@ -204,7 +204,10 @@ export default function HomePage() {
                     {banners.map((banner, index) => (
                         <CarouselItem key={banner.id} className="basis-full px-1">
                             <div className="relative aspect-[21/10] w-full overflow-hidden rounded-[2.8rem] shadow-2xl border-4 border-white dark:border-slate-800">
-                                <Image src={banner.image} fill alt="" className="object-cover" unoptimized={true} priority={index === 0} onError={(e) => (e.currentTarget.style.display = 'none')} />
+                                <Image src={banner.image} fill alt="" className="object-cover" unoptimized={true} priority={index === 0} onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.src = 'https://picsum.photos/seed/banner/800/400';
+                                }} />
                                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 via-transparent to-transparent" />
                             </div>
                         </CarouselItem>
@@ -219,12 +222,17 @@ export default function HomePage() {
             </div>
             <div className="grid grid-cols-3 gap-0 px-0">
                 {categories.map((category) => {
-                    const Icon = category.icon || ShoppingBasket;
                     return (
                         <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-2 group w-full p-2">
                             <div className="aspect-square w-full rounded-[2.2rem] flex items-center justify-center shadow-[4px_4px_10px_rgba(0,0,0,0.1),-2px_-2px_10px_rgba(255,255,255,0.8)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 group-active:shadow-inner transition-all relative overflow-hidden">
                                 <div className="absolute inset-0 bg-gradient-to-br from-primary/10 via-transparent to-transparent opacity-50" />
-                                <Icon className="h-10 w-10 relative z-10 drop-shadow-md" />
+                                {category.image ? (
+                                    <div className="relative w-full h-full p-4">
+                                         <Image src={category.image} fill className="object-contain relative z-10 drop-shadow-md" alt="" unoptimized={true} />
+                                    </div>
+                                ) : (
+                                    <ShoppingBasket className="h-10 w-10 relative z-10 drop-shadow-md" />
+                                )}
                             </div>
                             <span className="text-[11px] font-black text-slate-600 dark:text-slate-400">{category.name}</span>
                         </button>
@@ -239,14 +247,27 @@ export default function HomePage() {
             </div>
             
             <div className="grid grid-cols-2 gap-4">
-                {homeStores.map((store) => (
+                {homeStores.map((store) => {
+                    const isPharmacy = categories.find(c => c.id === store.categoryId)?.name.includes('صيدلية');
+                    const fallback = isPharmacy ? 'https://picsum.photos/seed/pharma/400/400' : 'https://picsum.photos/seed/food/400/400';
+                    return (
                     <div 
                         key={store.id} 
                         onClick={() => handleStoreClick(store.id)}
                         className="w-full bg-white dark:bg-slate-900 rounded-[2.5rem] p-4 shadow-xl border-2 border-white dark:border-slate-800 relative group active:scale-[0.98] transition-all overflow-hidden"
                     >
                         <div className="relative aspect-square w-full overflow-hidden rounded-[2rem] mb-3 shadow-inner">
-                            <Image src={store.image && store.image.length > 20 ? store.image : 'https://placehold.co/400x400.png'} alt={store.name} fill className="object-cover transition-transform group-hover:scale-110 duration-1000" unoptimized={true} onError={(e) => (e.currentTarget.style.display = 'none')} />
+                            <Image 
+                                src={store.image && store.image.length > 20 ? store.image : fallback} 
+                                alt={store.name} 
+                                fill 
+                                className="object-cover transition-transform group-hover:scale-110 duration-1000" 
+                                unoptimized={true} 
+                                onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.src = fallback;
+                                }} 
+                            />
                             {!store.isStoreOpen && <div className="absolute inset-0 bg-black/50 backdrop-blur-[1px] flex items-center justify-center"><Badge variant="destructive" className="font-black text-[10px]">مغلق</Badge></div>}
                         </div>
                         <div className="text-right px-1">
@@ -257,7 +278,7 @@ export default function HomePage() {
                             </div>
                         </div>
                     </div>
-                ))}
+                )})}
                 
                 <button 
                     onClick={() => setActiveTab(11)}

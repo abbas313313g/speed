@@ -9,7 +9,7 @@ export interface User {
   password?: string;
   isAdmin: boolean;
   isGuest?: boolean;
-  shortWalletId?: string; // المعرف الفريد للمحفظة (6 أرقام + حرفين)
+  shortWalletId?: string; 
 }
 
 export interface WalletTransaction {
@@ -19,7 +19,7 @@ export interface WalletTransaction {
     amount: number;
     description: string;
     timestamp: string;
-    relatedUserId?: string; // في حالة التحويل
+    relatedUserId?: string; 
     relatedUserName?: string;
 }
 
@@ -65,7 +65,8 @@ export interface Product {
 export interface Category {
   id: string;
   name: string;
-  iconName: string;
+  image?: string; // تم التغيير من أيقونة إلى صورة مرفوعة
+  iconName?: string;
   icon?: React.ComponentType<{ className?: string }>;
 }
 
