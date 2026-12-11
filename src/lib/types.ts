@@ -65,7 +65,8 @@ export interface Product {
 export interface Category {
   id: string;
   name: string;
-  image?: string; // تم التغيير من أيقونة إلى صورة مرفوعة
+  image?: string; // صورة الزر في الرئيسية
+  fallbackImage?: string; // صورة البديل للمتاجر والمنتجات
   iconName?: string;
   icon?: React.ComponentType<{ className?: string }>;
 }

@@ -68,7 +68,7 @@ export default function HomeSettingsPage() {
           const reader = new FileReader();
           reader.onloadend = async () => {
               const compressed = await compressImage(reader.result as string, 800, 0.6);
-              await updateCategory({ id: catId, image: compressed });
+              await updateCategory({ id: catId, fallbackImage: compressed });
               setIsCompressing(null);
               toast({ title: `تم تحديث صورة البديل لقسم ${categories.find(c => c.id === catId)?.name} ✅` });
           };
@@ -92,8 +92,8 @@ export default function HomeSettingsPage() {
       <section className="space-y-6">
           <div className="flex items-center gap-3 justify-end px-1">
               <div className="text-right">
-                <h2 className="text-2xl font-black text-slate-800">صور البدائل الذكية (Smart Fallbacks)</h2>
-                <p className="text-xs font-bold text-muted-foreground">هذه الصور ستظهر تلقائياً لأي متجر أو منتج مفقود الصورة في هذا القسم.</p>
+                <h2 className="text-2xl font-black text-slate-800">صور البدائل الذكية (Store Fallbacks)</h2>
+                <p className="text-xs font-bold text-muted-foreground">هذه الصور تظهر للمتاجر والمنتجات "فقط" التي لا تمتلك صوراً.</p>
               </div>
               <Sparkles className="text-primary h-8 w-8 animate-pulse"/>
           </div>
@@ -102,11 +102,11 @@ export default function HomeSettingsPage() {
               {categories.map((cat) => (
                   <Card key={cat.id} className="rounded-[2.2rem] border-none shadow-xl bg-white overflow-hidden p-4 group hover:shadow-2xl transition-all">
                       <div className="flex flex-col gap-4">
-                          <div className="relative aspect-video rounded-[1.5rem] overflow-hidden bg-muted/20 border-2 border-dashed border-primary/10">
-                              {cat.image ? (
-                                  <Image src={cat.image} fill className="object-cover group-hover:scale-105 transition-transform duration-700" alt="" unoptimized={true} />
+                          <div className="relative aspect-video rounded-[1.5rem] overflow-hidden bg-muted/20 border-2 border-dashed border-orange-200">
+                              {cat.fallbackImage ? (
+                                  <Image src={cat.fallbackImage} fill className="object-cover group-hover:scale-105 transition-transform duration-700" alt="" unoptimized={true} />
                               ) : (
-                                  <div className="flex h-full w-full items-center justify-center"><ShoppingBasket className="h-12 w-12 text-slate-200" /></div>
+                                  <div className="flex h-full w-full items-center justify-center"><ImageIcon className="h-12 w-12 text-orange-100" /></div>
                               )}
                               {isCompressing === cat.id && <div className="absolute inset-0 bg-black/40 backdrop-blur-md flex items-center justify-center"><Loader2 className="h-8 w-8 animate-spin text-white"/></div>}
                           </div>
@@ -115,10 +115,10 @@ export default function HomeSettingsPage() {
                               <Button 
                                 variant="outline" 
                                 size="sm" 
-                                className="rounded-xl font-bold gap-2 border-primary/20 text-primary"
+                                className="rounded-xl font-bold gap-2 border-orange-100 text-orange-600 hover:bg-orange-50"
                                 onClick={() => fileRefs.current[cat.id]?.click()}
                               >
-                                  <Upload className="h-4 w-4"/> تحديد صورة
+                                  <Upload className="h-4 w-4"/> تحديث البديل
                               </Button>
                               <input 
                                 type="file" 

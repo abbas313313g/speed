@@ -34,7 +34,7 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
   };
 
   const category = categories.find(c => c.id === restaurant.categoryId);
-  const fallback = category?.image || 'https://picsum.photos/seed/store/400/300';
+  const fallback = category?.fallbackImage || 'https://picsum.photos/seed/store/400/300';
   const imageSrc = restaurant.image && restaurant.image.length > 20 ? restaurant.image : fallback;
 
   return (

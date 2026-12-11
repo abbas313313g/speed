@@ -43,10 +43,10 @@ export const useCategories = () => {
 
     const addCategory = useCallback(async (categoryData: any) => {
         try {
-            // تنظيف البيانات لضمان عدم إرسال مكونات برمجية (React Components) لفايرستور
             const serializableData = {
                 name: categoryData.name,
                 image: categoryData.image || '',
+                fallbackImage: categoryData.fallbackImage || '',
                 iconName: categoryData.iconName || 'ShoppingBasket'
             };
             await addDoc(collection(db, "categories"), serializableData);
@@ -58,13 +58,13 @@ export const useCategories = () => {
 
     const updateCategory = useCallback(async (category: any) => {
         try {
-            const { id, name, image, iconName } = category;
+            const { id, name, image, fallbackImage, iconName } = category;
             if (!id) return;
 
-            // استخلاص البيانات القابلة للحفظ فقط وتجاهل الـ icon (المكون البرمجي)
             const serializableData: any = {};
             if (name !== undefined) serializableData.name = name;
             if (image !== undefined) serializableData.image = image;
+            if (fallbackImage !== undefined) serializableData.fallbackImage = fallbackImage;
             if (iconName !== undefined) serializableData.iconName = iconName;
 
             await updateDoc(doc(db, "categories", id), serializableData);

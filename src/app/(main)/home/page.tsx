@@ -203,7 +203,7 @@ export default function HomePage() {
                 <CarouselContent>
                     {banners.map((banner, index) => (
                         <CarouselItem key={banner.id} className="basis-full px-1">
-                            <div className="relative aspect-[21/10] w-full overflow-hidden rounded-[2.8rem] shadow-[0_20px_50px_rgba(0,0,0,0.15)] border-2 border-white dark:border-slate-800 transition-all">
+                            <div className="relative aspect-[21/10] w-full overflow-hidden rounded-[2.8rem] shadow-[0_15px_40px_rgba(0,0,0,0.1)] border-2 border-white dark:border-slate-800 transition-all">
                                 <Image src={banner.image} fill alt="" className="object-cover" unoptimized={true} priority={index === 0} onError={(e) => {
                                     const target = e.target as HTMLImageElement;
                                     target.src = 'https://picsum.photos/seed/banner/800/400';
@@ -249,7 +249,7 @@ export default function HomePage() {
             <div className="grid grid-cols-2 gap-4">
                 {homeStores.map((store) => {
                     const category = categories.find(c => c.id === store.categoryId);
-                    const fallback = category?.image || 'https://picsum.photos/seed/store/400/400';
+                    const fallback = category?.fallbackImage || 'https://picsum.photos/seed/store/400/400';
                     return (
                     <div 
                         key={store.id} 

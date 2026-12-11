@@ -31,9 +31,8 @@ import {
 } from "@/components/ui/alert-dialog"
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
-import { Edit, Trash2, ShoppingBasket, Upload, Loader2 } from 'lucide-react';
+import { Edit, Trash2, ShoppingBasket, Upload, Loader2, Image as ImageIcon } from 'lucide-react';
 import type { Category } from '@/lib/types';
-import { Skeleton } from '@/components/ui/skeleton';
 import { useCategories } from '@/hooks/useCategories';
 import { compressImage } from '@/lib/utils';
 import Image from 'next/image';
@@ -41,6 +40,7 @@ import Image from 'next/image';
 const EMPTY_CATEGORY: Omit<Category, 'id' | 'icon'> = {
     name: '',
     image: '',
+    fallbackImage: '',
     iconName: 'ShoppingBasket',
 };
 
@@ -49,8 +49,10 @@ export default function AdminCategoriesPage() {
   const [open, setOpen] = useState(false);
   const [isEditing, setIsEditing] = useState(false);
   const [currentCategory, setCurrentCategory] = useState<Partial<Category>>({ ...EMPTY_CATEGORY });
-  const [isCompressing, setIsCompressing] = useState(false);
-  const fileRef = useRef<HTMLInputElement>(null);
+  const [isCompressing, setIsCompressing] = useState<'icon' | 'fallback' | null>(null);
+  
+  const iconFileRef = useRef<HTMLInputElement>(null);
+  const fallbackFileRef = useRef<HTMLInputElement>(null);
   
   if (isLoading) return <div className="p-20 text-center animate-pulse">جارِ جلب الأقسام...</div>;
 
@@ -65,15 +67,19 @@ export default function AdminCategoriesPage() {
     setOpen(true);
   }
 
-  const handleImg = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const handleImg = (type: 'icon' | 'fallback', e: React.ChangeEvent<HTMLInputElement>) => {
       const file = e.target.files?.[0];
       if (file) {
-          setIsCompressing(true);
+          setIsCompressing(type);
           const reader = new FileReader();
           reader.onloadend = async () => {
-              const compressed = await compressImage(reader.result as string, 400, 0.6);
-              setCurrentCategory({ ...currentCategory, image: compressed });
-              setIsCompressing(false);
+              const compressed = await compressImage(reader.result as string, type === 'icon' ? 400 : 800, 0.6);
+              if (type === 'icon') {
+                  setCurrentCategory({ ...currentCategory, image: compressed });
+              } else {
+                  setCurrentCategory({ ...currentCategory, fallbackImage: compressed });
+              }
+              setIsCompressing(null);
           };
           reader.readAsDataURL(file);
       }
@@ -101,7 +107,7 @@ export default function AdminCategoriesPage() {
       </header>
       
       <Dialog open={open} onOpenChange={setOpen}>
-            <DialogContent className="sm:max-w-[425px] rounded-[2rem]">
+            <DialogContent className="sm:max-w-[425px] rounded-[2rem] max-h-[90vh] overflow-y-auto">
                 <DialogHeader>
                     <DialogTitle className="text-2xl font-black text-right">{isEditing ? 'تعديل القسم' : 'إضافة قسم جديد'}</DialogTitle>
                 </DialogHeader>
@@ -112,21 +118,35 @@ export default function AdminCategoriesPage() {
                     </div>
 
                     <div className="space-y-2">
-                        <Label className="font-bold">صورة القسم (Icon Image)</Label>
-                        <Button variant="outline" className="w-full h-14 rounded-xl border-dashed border-2" onClick={()=>fileRef.current?.click()} disabled={isCompressing}>
-                            {isCompressing ? <Loader2 className="animate-spin h-5 w-5 ml-2"/> : <Upload className="h-5 w-5 ml-2"/>}
-                            {isCompressing ? "جاري المعالجة..." : "رفع صورة القسم"}
+                        <Label className="font-bold text-primary">١. صورة أيقونة الزر (في الرئيسية)</Label>
+                        <Button variant="outline" className="w-full h-14 rounded-xl border-dashed border-2" onClick={()=>iconFileRef.current?.click()} disabled={!!isCompressing}>
+                            {isCompressing === 'icon' ? <Loader2 className="animate-spin h-5 w-5 ml-2"/> : <Upload className="h-5 w-5 ml-2"/>}
+                            رفع أيقونة الزر
                         </Button>
-                        <input type="file" ref={fileRef} className="hidden" accept="image/*" onChange={handleImg} />
+                        <input type="file" ref={iconFileRef} className="hidden" accept="image/*" onChange={(e) => handleImg('icon', e)} />
                         {currentCategory.image && (
                             <div className="relative w-20 h-20 mx-auto rounded-2xl overflow-hidden border-4 border-primary/10 shadow-lg mt-2">
                                 <Image src={currentCategory.image} fill className="object-cover" alt="" unoptimized={true} />
                             </div>
                         )}
                     </div>
+
+                    <div className="space-y-2">
+                        <Label className="font-bold text-orange-600">٢. صورة البديل (للمتاجر والمنتجات بدون صور)</Label>
+                        <Button variant="outline" className="w-full h-14 rounded-xl border-dashed border-2 border-orange-200" onClick={()=>fallbackFileRef.current?.click()} disabled={!!isCompressing}>
+                            {isCompressing === 'fallback' ? <Loader2 className="animate-spin h-5 w-5 ml-2"/> : <ImageIcon className="h-5 w-5 ml-2"/>}
+                            رفع صورة البديل
+                        </Button>
+                        <input type="file" ref={fallbackFileRef} className="hidden" accept="image/*" onChange={(e) => handleImg('fallback', e)} />
+                        {currentCategory.fallbackImage && (
+                            <div className="relative w-full aspect-video rounded-2xl overflow-hidden border-4 border-orange-50 shadow-lg mt-2">
+                                <Image src={currentCategory.fallbackImage} fill className="object-cover" alt="" unoptimized={true} />
+                            </div>
+                        )}
+                    </div>
                 </div>
                 <DialogFooter>
-                    <Button onClick={handleSave} className="w-full h-14 rounded-2xl text-xl font-black shadow-xl">حفظ القسم</Button>
+                    <Button onClick={handleSave} className="w-full h-14 rounded-2xl text-xl font-black shadow-xl" disabled={!!isCompressing}>حفظ القسم</Button>
                 </DialogFooter>
             </DialogContent>
         </Dialog>
@@ -135,7 +155,8 @@ export default function AdminCategoriesPage() {
         <Table>
             <TableHeader className="bg-muted/50">
             <TableRow>
-                <TableHead className="font-black text-right">الصورة</TableHead>
+                <TableHead className="font-black text-right">أيقونة الزر</TableHead>
+                <TableHead className="font-black text-right">صورة البديل</TableHead>
                 <TableHead className="font-black text-right">اسم القسم</TableHead>
                 <TableHead className="font-black text-center">إجراءات</TableHead>
             </TableRow>
@@ -150,6 +171,15 @@ export default function AdminCategoriesPage() {
                                 <Image src={category.image} fill className="object-cover" alt="" unoptimized={true} />
                             ) : (
                                 <div className="flex h-full w-full items-center justify-center bg-slate-50"><ShoppingBasket className="h-6 w-6 text-slate-300"/></div>
+                            )}
+                        </div>
+                    </TableCell>
+                    <TableCell>
+                        <div className="relative h-12 w-24 rounded-xl overflow-hidden border shadow-sm bg-orange-50">
+                            {category.fallbackImage ? (
+                                <Image src={category.fallbackImage} fill className="object-cover" alt="" unoptimized={true} />
+                            ) : (
+                                <div className="flex h-full w-full items-center justify-center"><ImageIcon className="h-4 w-4 text-orange-200"/></div>
                             )}
                         </div>
                     </TableCell>
