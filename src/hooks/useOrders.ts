@@ -10,11 +10,6 @@ import { calculateDistance, formatCurrency } from '@/lib/utils';
 import { useTelegramConfigs } from './useTelegramConfigs';
 import { sendTelegramMessage } from '@/lib/telegram';
 
-/**
- * محرك إدارة الطلبات المطور:
- * يتميز بنظام ترشيد القراءات لضمان عدم استهلاك الكوتا.
- * العمليات الخلفية الثقيلة تعمل فقط في وضع الإدارة.
- */
 export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey?: number, isManagement: boolean = false) => {
     const [allOrders, setAllOrders] = useState<Order[]>([]);
     const [isLoading, setIsLoading] = useState(true);
@@ -25,7 +20,6 @@ export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey
     const lastCleanupTimeRef = useRef(0);
     const onlineWorkersRef = useRef<DeliveryWorker[]>([]);
 
-    // جلب المناديب المتصلين (فقط للإدارة) لتقليل القراءات
     useEffect(() => {
         if (!isManagement) return;
         const workersRef = collection(db, "deliveryWorkers");
@@ -36,10 +30,9 @@ export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey
         return () => unsub();
     }, [isManagement]);
 
-    // وظيفة تنظيف التعيينات المنتهية صلاحيتها
     const cleanupTimedOutAssignments = useCallback(async (orders: Order[]) => {
         const now = Date.now();
-        if (now - lastCleanupTimeRef.current < 15000) return; // فحص كل 15 ثانية لتقليل الضغط
+        if (now - lastCleanupTimeRef.current < 15000) return;
         lastCleanupTimeRef.current = now;
 
         const timedOutOrders = orders.filter(o => 
@@ -61,7 +54,6 @@ export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey
         }
     }, []);
 
-    // محرك التعيين التلقائي (يعمل فقط في لوحة الأدمن)
     const autoAssignOrders = useCallback(async (orders: Order[]) => {
         if (isAssigningRef.current || !isManagement) return;
         const pendingOrders = orders.filter(o => o.status === 'pending_assignment');
@@ -104,12 +96,11 @@ export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey
         const ordersRef = collection(db, 'orders');
         let q;
         
-        // بناء الاستعلام مع تقييد صارم للنتائج لتقليل استهلاك الكوتا
+        // الحل البرمجي لخطأ الفهرس: لا نجمع بين where و orderBy في استعلام واحد إذا لم يكن هناك فهرس يدوي
         if (branchId && branchId !== 'all') {
             q = query(
                 ordersRef, 
                 where("branchId", "==", branchId),
-                orderBy("date", "desc"),
                 limit(fetchLimit)
             );
         } else {
@@ -118,10 +109,13 @@ export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey
 
         const unsub = onSnapshot(q, { includeMetadataChanges: false }, (snapshot) => {
             let data = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() })) as Order[];
+            
+            // ترتيب البيانات يدوياً لضمان الدقة وتجنب خطأ الفهرس
+            data.sort((a, b) => new Date(b.date).getTime() - new Date(a.date).getTime());
+
             setAllOrders(data);
             setIsLoading(false);
 
-            // تشغيل المهام التلقائية فقط إذا كان المصدر هو السيرفر وليس الكاش المحلي، وفقط في وضع الإدارة
             if (isManagement && !snapshot.metadata.fromCache) {
                 cleanupTimedOutAssignments(data);
                 autoAssignOrders(data);
@@ -153,7 +147,6 @@ export const useOrders = (branchId?: string, fetchLimit: number = 20, refreshKey
                 if (workerId) updateData.lastSkippedWorkerId = workerId; 
             }
 
-            // معالجة الأرباح والمحافظ السحابية (مرة واحدة فقط عند التوصيل)
             if (status === 'delivered' && !currentOrder.isBalanceProcessed) {
                 const batch = writeBatch(db);
                 const itemsTotal = currentOrder.items.reduce((sum, item) => {

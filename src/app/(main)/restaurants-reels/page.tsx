@@ -44,6 +44,7 @@ export default function RestaurantReelsPage() {
         list = list.filter(r => r.name.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     
+    // الترتيب الذكي: المفتوح أولاً ثم عشوائي
     list = list.sort((a, b) => {
         if (a.isStoreOpen && !b.isStoreOpen) return -1;
         if (!a.isStoreOpen && b.isStoreOpen) return 1;
@@ -60,8 +61,9 @@ export default function RestaurantReelsPage() {
       return { ...r, distance, fee };
     });
 
+    // تكرار القائمة لضمان اللانهاية البصرية بدون إرهاق الذاكرة
     if (enrichedList.length > 0 && searchTerm === '') {
-        return [...enrichedList, ...enrichedList, ...enrichedList];
+        return [...enrichedList, ...enrichedList];
     }
     return enrichedList;
   }, [restaurants, activeAddress, activeCategoryId, searchTerm, shuffledSeed]);
@@ -141,9 +143,9 @@ export default function RestaurantReelsPage() {
       >
           {displayList.length > 0 ? displayList.map((store, index) => {
               const category = categories.find(c => c.id === store.categoryId);
-              // المحرك المطور للصور البديلة
+              // محرك الصور البديلة الذكي والمحسن لبيئة الاستضافة
               const fallback = category?.fallbackImage || 'https://picsum.photos/seed/speed/800/1200';
-              const mainImage = store.image && store.image.length > 20 ? store.image : fallback;
+              const mainImage = (store.image && store.image.length > 20) ? store.image : fallback;
               
               return (
               <div 
@@ -158,10 +160,11 @@ export default function RestaurantReelsPage() {
                         className="object-cover" 
                         unoptimized={true} 
                         priority={index < 2}
-                        loading={index < 2 ? "eager" : "lazy"}
                         onError={(e) => {
                             const target = e.target as HTMLImageElement;
-                            if (target.src !== fallback) target.src = fallback;
+                            if (target.src !== fallback) {
+                                target.src = fallback;
+                            }
                         }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/5" />
@@ -175,37 +178,37 @@ export default function RestaurantReelsPage() {
                                       مغلق حالياً ❌
                                   </Badge>
                               )}
-                              <h2 className="text-4xl font-black text-foreground leading-none tracking-tighter drop-shadow-2xl">{store.name}</h2>
+                              <h2 className="text-5xl font-black text-foreground leading-none tracking-tighter drop-shadow-2xl">{store.name}</h2>
                               <div className="flex items-center gap-3 justify-end mt-3">
-                                  <div className="flex items-center gap-1 text-amber-400 bg-black/20 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">
+                                  <div className="flex items-center gap-1 text-amber-400 bg-black/30 px-3 py-1.5 rounded-full backdrop-blur-xl border border-white/10">
                                       <Star className="h-4 w-4 fill-amber-400" />
                                       <span className="text-sm font-black text-white">{store.rating}</span>
                                   </div>
-                                  <span className="text-white text-xs font-bold bg-white/10 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">توصيل فائق السرعة ⚡</span>
+                                  <span className="text-white text-xs font-black bg-white/10 px-4 py-1.5 rounded-full backdrop-blur-xl border border-white/10">سريع جداً ⚡</span>
                               </div>
                           </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
-                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all border-white/20">
-                                <div className="p-3 bg-primary/10 rounded-2xl shadow-inner"><Bike className="h-6 w-6 text-primary" /></div>
-                                <span className="text-[10px] font-black text-muted-foreground uppercase mt-1">أجرة التوصيل</span>
-                                <span className="text-2xl font-black text-primary tracking-tighter">{formatCurrency(store.fee)}</span>
+                           <div className="bg-white/10 dark:bg-slate-900/40 backdrop-blur-2xl p-5 rounded-[2.5rem] border border-white/20 shadow-2xl flex flex-col items-center gap-1 active:scale-95 transition-all">
+                                <div className="p-3 bg-primary/20 rounded-2xl shadow-inner"><Bike className="h-7 w-7 text-white" /></div>
+                                <span className="text-[10px] font-black text-white/60 uppercase mt-1">أجرة التوصيل</span>
+                                <span className="text-2xl font-black text-white tracking-tighter">{formatCurrency(store.fee)}</span>
                            </div>
-                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all border-white/20">
-                                <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-2xl shadow-inner"><Navigation2 className="h-6 w-6 text-foreground" /></div>
-                                <span className="text-[10px] font-black text-muted-foreground uppercase mt-1">المسافة</span>
-                                <span className="text-2xl font-black text-foreground tracking-tighter">{store.distance.toFixed(1)} كم</span>
+                           <div className="bg-white/10 dark:bg-slate-900/40 backdrop-blur-2xl p-5 rounded-[2.5rem] border border-white/20 shadow-2xl flex flex-col items-center gap-1 active:scale-95 transition-all">
+                                <div className="p-3 bg-white/10 rounded-2xl shadow-inner"><Navigation2 className="h-7 w-7 text-white" /></div>
+                                <span className="text-[10px] font-black text-white/60 uppercase mt-1">المسافة</span>
+                                <span className="text-2xl font-black text-white tracking-tighter">{store.distance.toFixed(1)} كم</span>
                            </div>
                       </div>
 
                       <div className="pt-2">
                         <Button 
                             onClick={() => handleStoreClick(store.id)}
-                            className="w-full h-20 rounded-[2.5rem] bg-primary hover:bg-primary/90 text-white text-2xl font-black shadow-2xl shadow-primary/30 flex items-center justify-center gap-4 group border-4 border-white/10"
+                            className="w-full h-24 rounded-[3rem] bg-primary hover:bg-primary/90 text-white text-3xl font-black shadow-3xl flex items-center justify-center gap-4 group border-4 border-white/20"
                         >
                             تصفح المنيو الآن
-                            <ChevronLeft className="h-8 w-8 group-active:translate-x-[-10px] transition-transform" />
+                            <ChevronLeft className="h-10 w-10 group-active:translate-x-[-10px] transition-transform" />
                         </Button>
                       </div>
                   </div>
