@@ -28,7 +28,7 @@ function isStoreActuallyOpen(r: Restaurant): boolean {
 export const useProducts = (
     branchId?: string, 
     restaurantId?: string, 
-    loadLimit: number = 8, 
+    loadLimit: number = 12, 
     productId?: string, 
     searchTerm: string = '',
     isAdmin: boolean = false
@@ -48,11 +48,10 @@ export const useProducts = (
     useEffect(() => {
         const timer = setTimeout(() => {
             setDebouncedSearch(searchTerm);
-        }, 800); 
+        }, 600); 
         return () => clearTimeout(timer);
     }, [searchTerm]);
 
-    // جلب المتاجر للمقارنة (تتم قراءتها من الكاش المحلي غالباً)
     useEffect(() => {
         const unsub = onSnapshot(collection(db, 'restaurants'), (snap) => {
             setRestaurants(snap.docs.map(d => ({...d.data(), id: d.id}) as Restaurant));
@@ -77,9 +76,12 @@ export const useProducts = (
             if (!isAOut && isBOut) return -1;
             if (isAOut && !isBOut) return 1;
 
-            return (a.id > b.id ? 1 : -1) * (shuffleSeed > 0.5 ? 1 : -1);
+            // ترتيب مستقر حسب التاريخ لضمان عدم القفز العشوائي
+            const dateA = new Date(a.createdAt || 0).getTime();
+            const dateB = new Date(b.createdAt || 0).getTime();
+            return dateB - dateA;
         });
-    }, [rawProducts, restaurants, shuffleSeed]);
+    }, [rawProducts, restaurants]);
 
     useEffect(() => {
         setIsLoading(true);
@@ -99,20 +101,18 @@ export const useProducts = (
             const ref = collection(db, 'products');
             let q;
 
-            // ترشيد استهلاك الكوتا: لا يتم البحث في السيرفر إلا إذا كان النص أطول من حرفين
             if (debouncedSearch.trim().length > 2) {
                 q = query(
                     ref, 
                     where("name", ">=", debouncedSearch), 
                     where("name", "<=", debouncedSearch + '\uf8ff'),
-                    limit(40) // تقليل الحد عند البحث لتقليل القراءات
+                    limit(40)
                 );
             } else if (restaurantId && restaurantId !== 'none' && restaurantId !== '') {
                 q = query(ref, where("restaurantId", "==", restaurantId), limit(loadLimit));
             } else if (branchId && branchId !== 'all' && branchId !== 'main') {
                 q = query(ref, where("branchId", "==", branchId), limit(loadLimit));
             } else {
-                // جلب المنتجات العامة بحدود صارمة
                 q = query(ref, limit(loadLimit));
             }
 
@@ -126,8 +126,8 @@ export const useProducts = (
                 setHasMore(data.length >= loadLimit);
                 setIsLoading(false);
             }, (error) => {
-                console.error("Firestore Error:", error);
                 setIsLoading(false);
+                console.error("Firestore Error:", error);
             });
 
         } catch (e) {

@@ -1,20 +1,19 @@
 
 "use client";
 
-import { useMemo, useState, useEffect } from 'react';
-import Link from 'next/link';
+import { useMemo, useState, useEffect, useContext } from 'react';
 import { Button } from '@/components/ui/button';
-import { ShoppingBag, User, XCircle, Loader2, CheckCircle2, Clock, Bike, Store, Package, Receipt, MapPin, X } from 'lucide-react';
-import { Card, CardContent, CardFooter, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
+import { ShoppingBag, XCircle, Loader2, CheckCircle2, Clock, Bike, Store, Package, Receipt, MapPin, X } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { cn, formatCurrency } from '@/lib/utils';
 import type { Order, OrderStatus } from '@/lib/types';
-import Image from 'next/image';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/hooks/use-toast';
 import { useOrders } from '@/hooks/useOrders';
 import { Separator } from '@/components/ui/separator';
 import { ScrollArea } from '@/components/ui/scroll-area';
+import { AppContext } from '@/contexts/AppContext';
 import {
   AlertDialog,
   AlertDialogAction,
@@ -29,19 +28,17 @@ import {
 
 export default function OrdersPage() {
     const { toast } = useToast();
-    const [userId, setUserId] = useState<string | null>(null);
-    const [cancellingOrderId, setProcessingOrderId] = useState<string | null>(null);
+    const context = useContext(AppContext);
+    const [processingOrderId, setProcessingOrderId] = useState<string | null>(null);
     const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
     const { allOrders, isLoading: ordersLoading, updateOrderStatus } = useOrders();
     
-    useEffect(() => {
-        const id = localStorage.getItem('ss_user_v3');
-        if (id) setUserId(id);
-    }, []);
+    const userId = context?.userId;
 
     const myOrders = useMemo(() => {
-      if (!userId || !allOrders) return [];
+      // حماية صارمة: الضيف لا يملك أي طلبات ولن يرى طلبات غيره أبداً
+      if (!userId || userId === 'guest_user' || !allOrders) return [];
       return allOrders.filter(o => o.userId === userId).sort((a,b) => new Date(b.date).getTime() - new Date(a.date).getTime());
     }, [userId, allOrders]);
 
@@ -152,11 +149,11 @@ export default function OrdersPage() {
                 <div className="p-12 bg-white rounded-[3rem] shadow-2xl space-y-6">
                     <ShoppingBag className="h-20 w-20 text-muted-foreground/30 mx-auto" />
                     <div>
-                        <h2 className="text-2xl font-black text-slate-800">لا يوجد طلبات بعد!</h2>
-                        <p className="text-muted-foreground font-bold mt-2">عندما تقوم بطلب ما، ستجده هنا.</p>
+                        <h2 className="text-2xl font-black text-slate-800">{userId === 'guest_user' ? "سجل الدخول" : "لا يوجد طلبات بعد!"}</h2>
+                        <p className="text-muted-foreground font-bold mt-2">{userId === 'guest_user' ? "يجب إنشاء حساب لتتمكن من الطلب وتتبع وجباتك." : "عندما تقوم بطلب ما، ستجده هنا."}</p>
                     </div>
-                    <Button asChild className="w-full h-14 rounded-2xl font-black">
-                        <Link href="/home">اطلب الآن</Link>
+                    <Button onClick={() => context?.setActiveTab(0)} className="w-full h-14 rounded-2xl font-black">
+                        {userId === 'guest_user' ? "الذهاب للرئيسية" : "اطلب الآن"}
                     </Button>
                 </div>
             </div>
@@ -164,7 +161,7 @@ export default function OrdersPage() {
     }
     
     return (
-        <div className="p-4 space-y-6 pb-40 text-right">
+        <div className="p-4 space-y-6 pb-40 text-right h-full overflow-y-auto">
             <header>
                 <h1 className="text-3xl font-black text-primary italic">طلباتي</h1>
                 <p className="text-muted-foreground font-bold">تتبع حالة وجباتك الحالية والسابقة</p>
@@ -222,8 +219,8 @@ export default function OrdersPage() {
                                 </div>
                             </DialogHeader>
 
-                            <ScrollArea className="flex-1 p-6">
-                                <div className="space-y-8">
+                            <ScrollArea className="flex-1 w-full h-full p-6">
+                                <div className="space-y-8 pb-10">
                                     <div className="space-y-4">
                                         <h3 className="font-black text-slate-800 flex items-center gap-2 justify-end">
                                             مسار التوصيل <Bike className="h-5 w-5 text-primary" />
@@ -235,7 +232,7 @@ export default function OrdersPage() {
 
                                     <div className="space-y-4">
                                         <h3 className="font-black text-slate-800 flex items-center gap-2 justify-end">
-                                            قائمة الوجبات <ShoppingBag className="h-5 w-5 text-primary" />
+                                            قائمة الوجبات <Package className="h-5 w-5 text-primary" />
                                         </h3>
                                         <div className="space-y-3">
                                             {selectedOrder.items.map((item, idx) => (
@@ -282,7 +279,7 @@ export default function OrdersPage() {
                                             <AlertDialog>
                                                 <AlertDialogTrigger asChild>
                                                     <Button variant="outline" className="w-full h-14 rounded-2xl font-black text-destructive border-destructive/20 hover:bg-destructive/5 gap-2">
-                                                        {cancellingOrderId === selectedOrder.id ? <Loader2 className="animate-spin h-5 w-5" /> : <XCircle className="h-5 w-5" />}
+                                                        {processingOrderId === selectedOrder.id ? <Loader2 className="animate-spin h-5 w-5" /> : <XCircle className="h-5 w-5" />}
                                                         إلغاء هذا الطلب الآن
                                                     </Button>
                                                 </AlertDialogTrigger>

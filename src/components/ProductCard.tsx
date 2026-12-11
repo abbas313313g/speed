@@ -104,7 +104,6 @@ function ProductCardComponent({ product }: ProductCardProps) {
   }, [finalPrices, hasSizes]);
 
   const category = categories.find(c => c.id === product.categoryId);
-  // استخدام صورة بديلة مخصصة بدلاً من الطبيعة
   const fallback = category?.fallbackImage || 'https://placehold.co/600x600/00b358/white?text=Speed+Shop';
   const imageSrc = product.image && product.image.length > 20 ? product.image : fallback;
 

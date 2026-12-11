@@ -11,7 +11,7 @@ import { Badge } from '@/components/ui/badge';
 import { AppContext } from '@/contexts/AppContext';
 import { Input } from '@/components/ui/input';
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Button } from '@/components/ui/button';
+import { Skeleton } from '@/components/ui/skeleton';
 import { cn } from '@/lib/utils';
 
 export default function RestaurantProductsPage() {
@@ -63,12 +63,19 @@ export default function RestaurantProductsPage() {
 
   if (isWaitingForData) {
     return (
-        <div className="flex h-full w-full items-center justify-center bg-background">
-            <div className="p-12 rounded-[3.5rem] flex flex-col items-center justify-center animate-in fade-in zoom-in duration-300">
-                <div className="relative h-24 w-24 flex items-center justify-center">
-                    <div className="absolute inset-0 border-4 border-primary/20 border-t-primary rounded-full animate-spin" />
-                    <Search className="h-10 w-10 text-primary animate-pulse" />
-                </div>
+        <div className="p-4 space-y-6 bg-background h-full overflow-hidden text-right">
+            <header className="flex items-center gap-4 py-2">
+                <Skeleton className="h-12 w-12 rounded-2xl" />
+                <Skeleton className="h-8 w-1/2 rounded-xl" />
+            </header>
+            <div className="grid grid-cols-2 gap-4">
+                {[1,2,3,4,5,6].map(i => (
+                    <div key={i} className="space-y-3">
+                        <Skeleton className="aspect-square w-full rounded-[2rem]" />
+                        <Skeleton className="h-4 w-3/4 mr-auto rounded-md" />
+                        <Skeleton className="h-4 w-1/2 mr-auto rounded-md" />
+                    </div>
+                ))}
             </div>
         </div>
     );
@@ -115,7 +122,7 @@ export default function RestaurantProductsPage() {
           <div className="relative">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 h-5 w-5 text-muted-foreground" />
             <Input 
-                placeholder={`ابحث في ${restaurant.name} (من السيرفر ⚡)...`}
+                placeholder={`ابحث في ${restaurant.name}...`}
                 className="pr-10 h-12 rounded-2xl border-2 font-bold shadow-sm bg-white dark:bg-slate-950"
                 value={searchTerm}
                 onChange={(e) => setSearchTerm(e.target.value)}
@@ -153,9 +160,8 @@ export default function RestaurantProductsPage() {
                 
                 <div ref={observerTarget} className="h-40 flex flex-col items-center justify-center w-full mt-4">
                     {productsLoading ? (
-                         <div className="flex flex-col items-center gap-2">
-                            <Loader2 className="h-8 w-8 animate-spin text-primary" />
-                            <p className="text-[10px] font-black text-primary animate-pulse">جارِ جلب المزيد...</p>
+                         <div className="grid grid-cols-2 gap-4 w-full px-4">
+                            {[1,2,3,4].map(i => <Skeleton key={i} className="aspect-square w-full rounded-[2rem] animate-pulse" />)}
                          </div>
                     ) : hasMore ? (
                         <div className="h-2 w-2 bg-primary rounded-full animate-pulse" />

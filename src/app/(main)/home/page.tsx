@@ -47,7 +47,6 @@ export default function HomePage() {
   const { restaurants } = useRestaurants();
   const { categories } = useCategories();
   
-  // ترشيد استهلاك الكوتا: جلب 50 طلباً فقط بدلاً من 200 للحسابات الإحصائية
   const { allOrders } = useOrders(undefined, 50);
   const { products: allProducts } = useProducts(undefined, undefined, 40);
 
@@ -225,8 +224,8 @@ export default function HomePage() {
             <div className="grid grid-cols-3 gap-0 w-full">
                 {categories.map((category) => {
                     return (
-                        <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-1 group w-full p-1.5">
-                            <div className="aspect-square w-full rounded-[1.8rem] flex items-center justify-center shadow-[2px_4px_12px_rgba(0,0,0,0.08)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary group-active:scale-90 transition-all relative overflow-hidden">
+                        <button key={category.id} onClick={() => { context.setActiveTab(2); }} className="flex flex-col items-center gap-1 group w-full p-2.5 transition-all active:scale-90">
+                            <div className="aspect-square w-full rounded-[1.8rem] flex items-center justify-center shadow-[2px_4px_12px_rgba(0,0,0,0.08)] bg-white dark:bg-slate-900 border-2 border-white dark:border-slate-800 text-primary relative overflow-hidden">
                                 <div className="absolute inset-0 bg-gradient-to-br from-primary/5 via-transparent to-transparent opacity-50" />
                                 {category.image ? (
                                     <div className="relative w-full h-full p-2.5">
