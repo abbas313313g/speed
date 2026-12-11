@@ -14,8 +14,8 @@ import { Input } from '@/components/ui/input';
 
 export default function RestaurantReelsPage() {
   const context = useContext(AppContext);
-  const { restaurants, isLoading } = useRestaurants();
-  const { categories } = useCategories();
+  const { restaurants, isLoading: restaurantsLoading } = useRestaurants();
+  const { categories, isLoading: categoriesLoading } = useCategories();
   const [activeCategoryId, setActiveCategoryId] = useState('all');
   const [searchTerm, setSearchTerm] = useState('');
   const [shuffledSeed, setShuffledSeed] = useState(0);
@@ -26,7 +26,6 @@ export default function RestaurantReelsPage() {
 
   const activeAddress = addresses[0]; 
 
-  // تصفير السكرول وتحديث البذرة العشوائية
   useEffect(() => {
     setShuffledSeed(Math.random());
     if (scrollContainerRef.current) {
@@ -37,21 +36,17 @@ export default function RestaurantReelsPage() {
   const displayList = useMemo(() => {
     let list = [...restaurants];
     
-    // 1. فلترة حسب القسم
     if (activeCategoryId !== 'all') {
         list = list.filter(r => r.categoryId === activeCategoryId);
     }
 
-    // 2. فلترة حسب البحث
     if (searchTerm.trim() !== '') {
         list = list.filter(r => r.name.toLowerCase().includes(searchTerm.toLowerCase()));
     }
     
-    // 3. الترتيب الذكي: المفتوح أولاً + عشوائي
     list = list.sort((a, b) => {
         if (a.isStoreOpen && !b.isStoreOpen) return -1;
         if (!a.isStoreOpen && b.isStoreOpen) return 1;
-        // ترتيب عشوائي ثابت خلال الجلسة الواحدة
         return (a.id > b.id ? 1 : -1) * (shuffledSeed > 0.5 ? 1 : -1);
     });
 
@@ -65,7 +60,6 @@ export default function RestaurantReelsPage() {
       return { ...r, distance, fee };
     });
 
-    // جعل القائمة لانهائية عبر تكرارها (فقط إذا لم يكن هناك بحث لضمان جودة البحث)
     if (enrichedList.length > 0 && searchTerm === '') {
         return [...enrichedList, ...enrichedList, ...enrichedList];
     }
@@ -77,11 +71,13 @@ export default function RestaurantReelsPage() {
     setActiveTab(10);
   };
 
+  const isLoading = restaurantsLoading || categoriesLoading;
+
   if (isLoading) return <div className="h-[100dvh] w-full flex items-center justify-center bg-background"><Loader2 className="animate-spin text-primary h-12 w-12"/></div>;
 
   return (
     <div className="h-[100dvh] w-full bg-background text-right relative overflow-hidden flex flex-col">
-      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex flex-col gap-4 bg-gradient-to-b from-background/95 via-background/60 to-transparent">
+      <header className="absolute top-0 left-0 right-0 z-50 p-6 flex flex-col gap-4 bg-gradient-to-b from-background via-background/60 to-transparent">
           <div className="flex justify-between items-center flex-row-reverse">
               <div className="flex items-center gap-3">
                   <div className="text-right">
@@ -145,7 +141,9 @@ export default function RestaurantReelsPage() {
       >
           {displayList.length > 0 ? displayList.map((store, index) => {
               const category = categories.find(c => c.id === store.categoryId);
+              // المحرك المطور للصور البديلة
               const fallback = category?.fallbackImage || 'https://picsum.photos/seed/speed/800/1200';
+              const mainImage = store.image && store.image.length > 20 ? store.image : fallback;
               
               return (
               <div 
@@ -154,7 +152,7 @@ export default function RestaurantReelsPage() {
               >
                   <div className="absolute inset-0 z-0 bg-muted">
                       <Image 
-                        src={store.image && store.image.length > 20 ? store.image : fallback} 
+                        src={mainImage} 
                         fill 
                         alt={store.name} 
                         className="object-cover" 
@@ -163,36 +161,38 @@ export default function RestaurantReelsPage() {
                         loading={index < 2 ? "eager" : "lazy"}
                         onError={(e) => {
                             const target = e.target as HTMLImageElement;
-                            target.src = fallback;
+                            if (target.src !== fallback) target.src = fallback;
                         }}
                       />
-                      <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/10" />
+                      <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/5" />
                   </div>
 
                   <div className="relative z-10 space-y-6 animate-in slide-in-from-bottom-8 duration-700">
                       <div className="flex items-center justify-between flex-row-reverse">
                           <div className="text-right">
-                              <Badge className={cn("border-none font-black text-[10px] mb-2 px-4 h-7 rounded-full shadow-lg", store.isStoreOpen ? "bg-primary text-white" : "bg-red-600 text-white animate-pulse")}>
-                                  {store.isStoreOpen ? "متجر موثوق ✅" : "مغلق حالياً ❌"}
-                              </Badge>
+                              {!store.isStoreOpen && (
+                                  <Badge className="border-none font-black text-[10px] mb-2 px-4 h-7 rounded-full shadow-lg bg-red-600 text-white animate-pulse">
+                                      مغلق حالياً ❌
+                                  </Badge>
+                              )}
                               <h2 className="text-4xl font-black text-foreground leading-none tracking-tighter drop-shadow-2xl">{store.name}</h2>
                               <div className="flex items-center gap-3 justify-end mt-3">
-                                  <div className="flex items-center gap-1 text-amber-400">
-                                      <Star className="h-4 w-4 fill-amber-400 drop-shadow-md" />
-                                      <span className="text-sm font-black text-foreground">{store.rating}</span>
+                                  <div className="flex items-center gap-1 text-amber-400 bg-black/20 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">
+                                      <Star className="h-4 w-4 fill-amber-400" />
+                                      <span className="text-sm font-black text-white">{store.rating}</span>
                                   </div>
-                                  <span className="text-muted-foreground text-xs font-bold bg-card/60 px-3 py-1 rounded-full backdrop-blur-sm border">توصيل فائق السرعة ⚡</span>
+                                  <span className="text-white text-xs font-bold bg-white/10 px-3 py-1 rounded-full backdrop-blur-md border border-white/10">توصيل فائق السرعة ⚡</span>
                               </div>
                           </div>
                       </div>
 
                       <div className="grid grid-cols-2 gap-4">
-                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
-                                <div className="p-3 bg-primary/10 rounded-2xl shadow-inner"><Bike className="h-6 w-6 text-primary animate-bounce" /></div>
+                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all border-white/20">
+                                <div className="p-3 bg-primary/10 rounded-2xl shadow-inner"><Bike className="h-6 w-6 text-primary" /></div>
                                 <span className="text-[10px] font-black text-muted-foreground uppercase mt-1">أجرة التوصيل</span>
                                 <span className="text-2xl font-black text-primary tracking-tighter">{formatCurrency(store.fee)}</span>
                            </div>
-                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all">
+                           <div className="bg-card/80 backdrop-blur-xl p-5 rounded-[2.2rem] border shadow-2xl flex flex-col items-center gap-1 group active:scale-95 transition-all border-white/20">
                                 <div className="p-3 bg-slate-100 dark:bg-slate-800 rounded-2xl shadow-inner"><Navigation2 className="h-6 w-6 text-foreground" /></div>
                                 <span className="text-[10px] font-black text-muted-foreground uppercase mt-1">المسافة</span>
                                 <span className="text-2xl font-black text-foreground tracking-tighter">{store.distance.toFixed(1)} كم</span>
@@ -209,15 +209,6 @@ export default function RestaurantReelsPage() {
                         </Button>
                       </div>
                   </div>
-
-                  {!store.isStoreOpen && (
-                      <div className="absolute inset-0 z-20 bg-black/20 backdrop-blur-[2px] pointer-events-none flex items-center justify-center">
-                          <div className="transform rotate-[-12deg] bg-red-600/90 text-white px-12 py-5 rounded-[2.5rem] border-4 border-white shadow-3xl">
-                             <h3 className="text-4xl font-black italic">مغلق الآن</h3>
-                             <p className="text-center font-bold text-sm mt-1 opacity-80">نعتذر عن استقبال الطلبات</p>
-                          </div>
-                      </div>
-                  )}
               </div>
           )}) : (
               <div className="h-full w-full flex flex-col items-center justify-center text-muted-foreground gap-4">

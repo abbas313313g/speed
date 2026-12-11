@@ -103,12 +103,6 @@ function ProductCardComponent({ product }: ProductCardProps) {
     return formatCurrency(data.display);
   }, [finalPrices, hasSizes]);
 
-  const hasAnyDiscount = useMemo(() => {
-      if (hasSizes) return false;
-      const data = finalPrices as { original: number, display: number };
-      return data.display < data.original;
-  }, [finalPrices, hasSizes]);
-
   const category = categories.find(c => c.id === product.categoryId);
   const fallback = category?.fallbackImage || 'https://picsum.photos/seed/fooditem/600/600';
   const imageSrc = product.image && product.image.length > 20 ? product.image : fallback;
@@ -133,11 +127,11 @@ function ProductCardComponent({ product }: ProductCardProps) {
               unoptimized={true}
               onError={(e) => {
                   const target = e.target as HTMLImageElement;
-                  target.src = fallback;
+                  if (target.src !== fallback) target.src = fallback;
               }}
             />
             
-            {hasAnyDiscount && !hasSizes && (
+            {discountPercentage > 0 && !hasSizes && (
                 <div className="absolute top-4 left-4 z-10 bg-red-600 text-white font-black text-[10px] px-3 py-1.5 rounded-[1rem] shadow-xl flex items-center gap-1">
                     <Sparkles className="h-3 w-3" />
                     <span>-{discountPercentage}%</span>
@@ -166,7 +160,7 @@ function ProductCardComponent({ product }: ProductCardProps) {
             
             <div className="mt-5 flex items-center justify-between flex-row-reverse">
               <div className="flex flex-col text-right">
-                  {hasAnyDiscount && !hasSizes && <p className="text-[10px] text-muted-foreground line-through decoration-red-500/40 font-bold leading-none mb-1.5">{formatCurrency(product.price)}</p>}
+                  {discountPercentage > 0 && !hasSizes && <p className="text-[10px] text-muted-foreground line-through decoration-red-500/40 font-bold leading-none mb-1.5">{formatCurrency(product.price)}</p>}
                   <p className={cn("font-black text-primary tracking-tighter leading-none", hasSizes ? "text-[12px]" : "text-xl")}>{priceDisplay}</p>
               </div>
               <button 

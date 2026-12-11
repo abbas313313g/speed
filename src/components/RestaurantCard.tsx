@@ -9,7 +9,7 @@ import { Badge } from "./ui/badge";
 import { AppContext } from "@/contexts/AppContext";
 import { useCategories } from "@/hooks/useCategories";
 import { cn } from "@/lib/utils";
-import { Sparkles } from "lucide-react";
+import { Sparkles, Star } from "lucide-react";
 
 interface RestaurantCardProps {
   restaurant: Restaurant;
@@ -42,33 +42,33 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
         onClick={handleOpenRestaurant} 
         className={cn(
             "group cursor-pointer transition-all duration-300 relative",
-            compact ? "w-[220px] shrink-0" : (large ? "w-[280px] shrink-0" : "w-full")
+            compact ? "w-[220px] shrink-0" : (large ? "w-full" : "w-full")
         )}
     >
       <Card className={cn(
-          "overflow-hidden border-none shadow-md bg-card transition-all active:scale-95 w-full",
-          compact ? "p-3 rounded-[2rem]" : (large ? "p-4 rounded-[2.5rem]" : "p-3 rounded-[1.5rem] flex items-center gap-4")
+          "overflow-hidden border-none shadow-xl bg-card transition-all active:scale-[0.98] w-full border-t-2 border-white/50 dark:border-slate-800/50",
+          compact ? "p-3 rounded-[2rem]" : (large ? "p-4 rounded-[2.5rem]" : "p-3 rounded-[1.8rem] flex items-center gap-4")
       )}>
           <div className={cn(
-              "relative flex-shrink-0 overflow-hidden rounded-2xl bg-muted/10",
+              "relative flex-shrink-0 overflow-hidden rounded-2xl bg-muted/10 shadow-inner",
               compact ? "w-full aspect-[4/3] mb-3" : (large ? "w-full aspect-[16/9] mb-4" : "h-20 w-20")
           )}>
               <Image
                   src={imageSrc}
                   alt={restaurant.name}
                   fill
-                  className="object-cover"
+                  className="object-cover transition-transform group-hover:scale-110 duration-700"
                   unoptimized={true}
                   priority={priority}
                   loading={priority ? "eager" : "lazy"}
                   onError={(e) => {
                       const target = e.target as HTMLImageElement;
-                      target.src = fallback;
+                      if (target.src !== fallback) target.src = fallback;
                   }}
               />
               
               {hasDiscounts && (
-                  <div className="absolute top-2 left-2 z-10 bg-red-600 text-white p-1.5 rounded-xl shadow-lg flex items-center gap-1 animate-bounce">
+                  <div className="absolute top-2 left-2 z-10 bg-red-600 text-white p-1.5 rounded-xl shadow-lg flex items-center gap-1">
                       <Sparkles className="h-3 w-3" />
                       <span className="text-[8px] font-black">خصومات</span>
                   </div>
@@ -76,15 +76,19 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
 
               {!restaurant.isStoreOpen && (
                   <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px] flex items-center justify-center z-10">
-                      <Badge variant="destructive" className="text-[8px] font-black px-2 py-0.5 rounded-lg">مغلق</Badge>
+                      <Badge variant="destructive" className="text-[8px] font-black px-3 py-1 rounded-full shadow-lg">مغلق الآن</Badge>
                   </div>
               )}
           </div>
-          <div className="flex-grow text-right">
-              <div className="flex justify-between items-start">
-                  <CardTitle className={cn("font-black text-slate-800 dark:text-white", large ? "text-xl" : "text-sm truncate")}>{restaurant.name}</CardTitle>
+          <div className="flex-grow text-right space-y-1">
+              <div className="flex justify-between items-start flex-row-reverse">
+                  <CardTitle className={cn("font-black text-slate-800 dark:text-white leading-tight", large ? "text-2xl" : "text-base truncate")}>{restaurant.name}</CardTitle>
+                  <div className="flex items-center gap-1 text-amber-400">
+                      <Star className="h-3 w-3 fill-amber-400" />
+                      <span className="text-[10px] font-black text-slate-500">{restaurant.rating}</span>
+                  </div>
               </div>
-              <p className="text-[9px] text-muted-foreground font-bold mt-1">أسرع توصيل في منطقتك</p>
+              <p className="text-[10px] text-muted-foreground font-bold italic">توصيل فائق السرعة ⚡</p>
           </div>
       </Card>
     </div>
