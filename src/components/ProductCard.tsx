@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useMemo, useContext } from "react";
@@ -69,7 +68,7 @@ function ProductCardComponent({ product }: ProductCardProps) {
     e.stopPropagation();
     
     if (context?.addresses.length === 0) {
-        toast({ title: "يرجى إضافة عنوان أولاً", description: "نحتاج لموقعك لتحديد التكاليف وتوفر الخدمة." });
+        toast({ title: "يرجى إضافة عنوان أولاً" });
         context.setShowAddressSheet(true);
         return;
     }
@@ -85,23 +84,9 @@ function ProductCardComponent({ product }: ProductCardProps) {
     if (hasSizes) { handleOpenProduct(); return; }
     const wasAdded = addToCart(product, 1);
     if (wasAdded) {
-        toast({ title: "تمت الإضافة", description: `تمت إضافة ${product.name} إلى سلتك.` });
+        toast({ title: "تمت الإضافة" });
     }
   };
-
-  const priceDisplay = useMemo(() => {
-    if (hasSizes) {
-      const prices = (finalPrices as any[]).map(s => s.displayPrice).filter(p => p > 0);
-      if (prices.length > 0) {
-        const min = Math.min(...prices);
-        const max = Math.max(...prices);
-        if (min === max) return formatCurrency(min);
-        return `تبدأ من ${formatCurrency(min)}`;
-      }
-    }
-    const data = finalPrices as { display: number };
-    return formatCurrency(data.display);
-  }, [finalPrices, hasSizes]);
 
   const category = categories.find(c => c.id === product.categoryId);
   const fallback = category?.fallbackImage || 'https://placehold.co/600x600/00b358/white?text=Speed+Shop';
@@ -111,23 +96,26 @@ function ProductCardComponent({ product }: ProductCardProps) {
     <div 
         onClick={handleOpenProduct}
         className={cn(
-            "group cursor-pointer transition-all duration-500 relative shrink-0", 
-            "w-full sm:max-w-none min-w-[160px]",
+            "group cursor-pointer transition-all duration-300 relative shrink-0 w-full", 
             (isOutOfStock || !restaurant?.isStoreOpen) && "opacity-60 grayscale"
         )}
     >
-      <Card className="overflow-hidden border-none shadow-2xl rounded-[2.8rem] bg-white dark:bg-slate-900 w-full h-full hover:shadow-3xl transition-all hover:-translate-y-2 border-t-2 border-slate-50 dark:border-slate-800">
+      <Card className="overflow-hidden border-none shadow-xl rounded-[2.8rem] bg-white dark:bg-slate-900 w-full h-full hover:shadow-2xl transition-all border-t-2 border-slate-50 dark:border-slate-800">
         <CardContent className="p-0 flex flex-col h-full relative">
           <div className="relative w-full aspect-square overflow-hidden bg-slate-50 dark:bg-slate-800 rounded-t-[2.8rem]">
             <Image
               src={imageSrc}
               alt={product.name}
               fill
-              className="object-cover group-hover:scale-110 transition-transform duration-1000"
+              className="object-cover group-hover:scale-110 transition-transform duration-700"
               unoptimized={true}
+              decoding="async"
               onError={(e) => {
+                  // تبديل صامت ومباشر للصورة البديلة المخصصة للقسم في حال الخطأ
                   const target = e.target as HTMLImageElement;
-                  if (target.src !== fallback) target.src = fallback;
+                  if (target.src !== fallback) {
+                      target.src = fallback;
+                  }
               }}
             />
             
@@ -137,17 +125,11 @@ function ProductCardComponent({ product }: ProductCardProps) {
                     <span>-{discountPercentage}%</span>
                 </div>
             )}
-
-            {hasSizes && (
-                <div className="absolute top-4 right-4 z-10 bg-primary/90 backdrop-blur-md text-white text-[9px] font-black px-3 py-1.5 rounded-[1rem] shadow-xl border border-white/20">
-                    أنواع متعددة
-                </div>
-            )}
             
             {isOutOfStock && <div className="absolute inset-0 bg-black/60 flex items-center justify-center z-20"><span className="text-white font-black text-xl bg-red-600 px-8 py-3 rounded-full rotate-12 shadow-2xl border-2 border-white">نفد</span></div>}
           </div>
           
-          <div className="p-5 text-right flex-1 flex flex-col justify-between bg-gradient-to-b from-white to-slate-50 dark:from-slate-900 dark:to-slate-950">
+          <div className="p-5 text-right flex-1 flex flex-col justify-between bg-white dark:bg-slate-900">
             <div className="space-y-2">
                 <h3 className="line-clamp-2 h-10 font-black text-base text-slate-800 dark:text-white leading-tight">{product.name}</h3>
                 {restaurant && (
@@ -160,8 +142,9 @@ function ProductCardComponent({ product }: ProductCardProps) {
             
             <div className="mt-5 flex items-center justify-between flex-row-reverse">
               <div className="flex flex-col text-right">
-                  {discountPercentage > 0 && !hasSizes && <p className="text-[10px] text-muted-foreground line-through decoration-red-500/40 font-bold leading-none mb-1.5">{formatCurrency(product.price)}</p>}
-                  <p className={cn("font-black text-primary tracking-tighter leading-none", hasSizes ? "text-[12px]" : "text-xl")}>{priceDisplay}</p>
+                  <p className="font-black text-primary tracking-tighter text-xl">
+                      {hasSizes ? "متعدد" : formatCurrency((finalPrices as any).display)}
+                  </p>
               </div>
               <button 
                 onClick={handleAddToCart} 

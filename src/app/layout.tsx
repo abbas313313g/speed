@@ -19,9 +19,18 @@ export default function RootLayout({
         <link href="https://fonts.googleapis.com/css2?family=PT+Sans:ital,wght@0,400;0,700;1,400;1,700&display=swap" rel="stylesheet" />
         <meta httpEquiv="Cache-Control" content="max-age=31536000, public" />
         
+        {/* سكربت حماية وقمع الأخطاء التقنية المزعجة لضمان تجربة مستخدم نظيفة */}
         <script dangerouslySetInnerHTML={{ __html: `
-          window.onerror = function() { return true; };
-          window.onunhandledrejection = function() { return true; };
+          window.onerror = function(msg, url, lineNo, columnNo, error) {
+            // تجاهل أخطاء الصور و SSL لكي لا تظهر للزبون
+            if (msg.indexOf('SSL') !== -1 || msg.indexOf('image') !== -1 || msg.indexOf('2501') !== -1) return true;
+            return false; 
+          };
+          window.onunhandledrejection = function(event) {
+            if (event.reason && (event.reason.message?.indexOf('SSL') !== -1 || event.reason.message?.indexOf('quota') !== -1)) {
+               event.preventDefault();
+            }
+          };
           
           if ('serviceWorker' in navigator) {
             navigator.serviceWorker.getRegistrations().then(function(registrations) {

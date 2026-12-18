@@ -1,4 +1,3 @@
-
 "use client";
 
 import React, { useContext, useMemo } from "react";
@@ -34,15 +33,14 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
   };
 
   const category = categories.find(c => c.id === restaurant.categoryId);
-  const fallback = category?.fallbackImage || 'https://picsum.photos/seed/store/400/300';
+  const fallback = category?.fallbackImage || 'https://placehold.co/600x600/00b358/white?text=Speed+Shop';
   const imageSrc = restaurant.image && restaurant.image.length > 20 ? restaurant.image : fallback;
 
   return (
     <div 
         onClick={handleOpenRestaurant} 
         className={cn(
-            "group cursor-pointer transition-all duration-300 relative",
-            compact ? "w-[220px] shrink-0" : (large ? "w-full" : "w-full")
+            "group cursor-pointer transition-all duration-300 relative w-full"
         )}
     >
       <Card className={cn(
@@ -60,10 +58,12 @@ function RestaurantCardComponent({ restaurant, large = false, compact = false, p
                   className="object-cover transition-transform group-hover:scale-110 duration-700"
                   unoptimized={true}
                   priority={priority}
-                  loading={priority ? "eager" : "lazy"}
+                  decoding="async"
                   onError={(e) => {
                       const target = e.target as HTMLImageElement;
-                      if (target.src !== fallback) target.src = fallback;
+                      if (target.src !== fallback) {
+                          target.src = fallback;
+                      }
                   }}
               />
               

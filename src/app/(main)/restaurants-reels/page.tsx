@@ -1,4 +1,3 @@
-
 "use client";
 
 import { useMemo, useContext, useState, useEffect, useRef } from 'react';
@@ -126,7 +125,7 @@ export default function RestaurantReelsPage() {
       >
           {displayList.length > 0 ? displayList.map((store, index) => {
               const category = categories.find(c => c.id === store.categoryId);
-              const fallback = category?.fallbackImage || 'https://picsum.photos/seed/speed/800/1200';
+              const fallback = category?.fallbackImage || 'https://placehold.co/600x600/00b358/white?text=Speed+Shop';
               const mainImage = (store.image && store.image.length > 20) ? store.image : fallback;
               
               return (
@@ -142,9 +141,13 @@ export default function RestaurantReelsPage() {
                         className={cn("object-cover transition-all duration-700", !store.isStoreOpen && "grayscale-[0.8] blur-[2px]")} 
                         unoptimized={true} 
                         priority={index < 2}
+                        decoding="async"
                         onError={(e) => {
+                            // تبديل صامت وفوري للصورة البديلة للقسم في حال تعذر تحميل الأصلية
                             const target = e.target as HTMLImageElement;
-                            if (target.src !== fallback) target.src = fallback;
+                            if (target.src !== fallback) {
+                                target.src = fallback;
+                            }
                         }}
                       />
                       <div className="absolute inset-0 bg-gradient-to-t from-background via-transparent to-background/5" />
